@@ -1,189 +1,240 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X, Github, FileText } from 'lucide-react';
-import { PERSONAL_INFO } from '../data/portfolioData';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
+import { ArrowUpRight, FileText, Github, Linkedin, Menu, X } from 'lucide-react';
+import { NAV_ITEMS, PERSONAL_INFO } from '../data/portfolioData';
+import { PaintColor, accentStyle } from '../lib/paint';
+import { lockScroll, scrollToSection, unlockScroll } from '../lib/smoothScroll';
+import { SprayBlob } from './street/SprayBlob';
 
 interface NavbarProps {
   activeSection: string;
   onOpenResume: () => void;
 }
 
-const NAV_ITEMS = [
-  { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'education', label: 'Education' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'achievements', label: 'Achievements' },
-  { id: 'contact', label: 'Contact' },
-];
+/** Each section owns a paint colour; the active nav pill takes it on. */
+export const SECTION_COLORS: Record<string, PaintColor> = {
+  home: 'yellow',
+  about: 'blue',
+  education: 'pink',
+  skills: 'lime',
+  projects: 'orange',
+  achievements: 'violet',
+  contact: 'pink',
+};
 
 export const Navbar: React.FC<NavbarProps> = ({ activeSection, onOpenResume }) => {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // Section picked from the mobile menu, scrolled to once the menu's scroll lock is released.
+  const pendingTarget = useRef<string | null>(null);
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.4 });
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScroll = window.scrollY;
-      setScrolled(currentScroll > 20);
+  // "Beyond the code" lives under the Achievements tab.
+  const highlighted = activeSection === 'beyond' ? 'achievements' : activeSection;
 
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight > 0) {
-        setScrollProgress(Math.min(100, Math.max(0, (currentScroll / docHeight) * 100)));
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
-    setMobileMenuOpen(false);
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+    if (menuOpen) {
+      pendingTarget.current = id;
+      setMenuOpen(false);
+    } else {
+      scrollToSection(id);
     }
   };
 
-  return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-200 ${
-        scrolled
-          ? 'bg-[#09090B]/85 backdrop-blur-xl border-b border-zinc-800/80'
-          : 'bg-transparent border-b border-transparent'
-      }`}
-    >
-      {/* Subtle Top Scroll Progress Bar */}
-      <div
-        className="h-[2px] bg-gradient-to-r from-violet-500 via-blue-500 to-cyan-400 transition-transform duration-150 origin-left"
-        style={{ transform: `scaleX(${scrollProgress / 100})` }}
-        aria-hidden="true"
-      />
+  // Mobile menu: lock scroll, close on Escape; on close either jump to the
+  // chosen section (which takes focus) or return focus to the toggle.
+  useEffect(() => {
+    if (!menuOpen) return;
+    lockScroll();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    const toggle = menuButtonRef.current;
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unlockScroll();
+      const target = pendingTarget.current;
+      pendingTarget.current = null;
+      if (target) scrollToSection(target);
+      else toggle?.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
 
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Brand Title */}
+  return (
+    <header className="no-print fixed inset-x-0 top-3 z-[800] flex justify-center px-3 sm:top-4 sm:px-5">
+      <div className="relative flex w-full max-w-[1180px] items-center justify-between gap-2 border-2 border-ink bg-paper/95 p-1.5 shadow-hard backdrop-blur-sm">
+        {/* Brand tag */}
         <a
           href="#home"
-          onClick={(e) => handleNavClick(e, 'home')}
-          className="text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded"
+          onClick={(e) => go(e, 'home')}
+          aria-label={`${PERSONAL_INFO.fullName} — back to top`}
+          className="group relative flex shrink-0 items-center gap-2 bg-ink px-3 py-1.5 text-paint-yellow transition-transform duration-200 hover:-rotate-3"
         >
-          {PERSONAL_INFO.brand}
+          <span className="font-tag text-2xl leading-none">{PERSONAL_INFO.brand}</span>
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 rounded-full bg-paint-pink transition-transform duration-300 group-hover:scale-150"
+          />
         </a>
 
-        {/* Zone 2: Desktop Navigation Links */}
-        <nav
-          aria-label="Primary Navigation"
-          className="hidden lg:flex items-center gap-7 text-sm font-medium"
-        >
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleNavClick(e, item.id)}
-                className={`relative py-1 whitespace-nowrap shrink-0 transition-colors duration-150 ${
-                  isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                {item.label}
-                {isActive && (
-                  <span
-                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-violet-500 to-cyan-400 rounded-full"
-                    aria-hidden="true"
-                  />
-                )}
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* Zone 3: Actions (GitHub + Resume Download) */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
-          <a
-            href={PERSONAL_INFO.links.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub Profile"
-            className="p-2 text-zinc-400 hover:text-white rounded-lg border border-zinc-800/80 hover:border-zinc-700 bg-[#141419]/70 transition-colors"
-          >
-            <Github className="w-4 h-4" />
-          </a>
-          <button
-            type="button"
-            onClick={onOpenResume}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 rounded-lg transition-all shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Resume</span>
-          </button>
-        </div>
-
-        {/* Mobile Menu Button */}
-        <div className="flex items-center gap-2 lg:hidden">
-          <a
-            href={PERSONAL_INFO.links.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub Profile"
-            className="p-2 text-zinc-400 hover:text-white rounded-lg border border-zinc-800/80 bg-[#141419]"
-          >
-            <Github className="w-4 h-4" />
-          </a>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileMenuOpen}
-            className="p-2 text-zinc-300 hover:text-white rounded-lg border border-zinc-800/80 bg-[#141419]"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Collapsible Navigation Menu */}
-      {mobileMenuOpen && (
-        <nav
-          aria-label="Mobile Navigation"
-          className="lg:hidden bg-[#09090B]/95 backdrop-blur-xl border-b border-zinc-800 px-6 py-5 space-y-3"
-        >
-          <div className="grid grid-cols-2 gap-2">
+        {/* Desktop links */}
+        <nav aria-label="Primary" className="hidden lg:block">
+          <ul className="flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
-              const isActive = activeSection === item.id;
+              const isActive = highlighted === item.id;
               return (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={(e) => handleNavClick(e, item.id)}
-                  className={`px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-[#141419] text-white border border-violet-500/40'
-                      : 'text-zinc-400 hover:text-white hover:bg-[#141419]/60'
-                  }`}
-                >
-                  {item.label}
-                </a>
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    onClick={(e) => go(e, item.id)}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={`label-mono relative block px-3 py-2.5 transition-colors xl:px-3.5 ${
+                      isActive ? 'text-(--accent-on)' : 'text-ink hover:bg-ink/[0.06]'
+                    }`}
+                    style={accentStyle(SECTION_COLORS[item.id])}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-active-pill"
+                        className="absolute inset-0 border-2 border-ink bg-(--accent)"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                    <span className="relative z-10">{item.label}</span>
+                  </a>
+                </li>
               );
             })}
-          </div>
-          <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenResume();
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-blue-600 rounded-lg"
-            >
-              <FileText className="w-4 h-4" />
-              <span>Download Resume</span>
-            </button>
-          </div>
+          </ul>
         </nav>
-      )}
+
+        {/* Actions */}
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href={PERSONAL_INFO.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub profile (opens in a new tab)"
+            className="icon-btn hidden h-10 w-10 sm:inline-flex"
+            style={{ '--hover-bg': 'var(--color-paint-lime)' } as React.CSSProperties}
+          >
+            <Github className="h-4 w-4" />
+          </a>
+          <button type="button" onClick={onOpenResume} className="btn btn-ink btn-sm hidden sm:inline-flex">
+            <FileText className="h-3.5 w-3.5" />
+            Resume
+          </button>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            className="btn btn-yellow btn-sm lg:hidden"
+          >
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            <span>{menuOpen ? 'Close' : 'Menu'}</span>
+          </button>
+        </div>
+
+        {/* Paint-stripe scroll progress */}
+        <motion.div
+          aria-hidden="true"
+          className="absolute -bottom-[6px] left-[-2px] right-[-2px] h-[4px] origin-left"
+          style={{
+            scaleX: progress,
+            backgroundImage:
+              'linear-gradient(90deg, var(--color-paint-pink), var(--color-paint-yellow), var(--color-paint-lime), var(--color-paint-blue), var(--color-paint-violet))',
+          }}
+        />
+      </div>
+
+      {/* Mobile full-screen menu */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            id="mobile-menu"
+            className="fixed inset-0 -z-10 overflow-y-auto bg-paint-pink lg:hidden"
+            data-lenis-prevent
+            initial={{ clipPath: 'circle(0% at 100% 0%)' }}
+            animate={{ clipPath: 'circle(150% at 100% 0%)' }}
+            exit={{ clipPath: 'circle(0% at 100% 0%)' }}
+            transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="bg-grain absolute inset-0 opacity-20 mix-blend-multiply" />
+              <SprayBlob color="yellow" seed={8} className="absolute -left-20 bottom-10 w-[90vw] max-w-[520px]" />
+              <SprayBlob color="blue" seed={2} className="absolute -right-24 top-1/3 w-[60vw] max-w-[380px] opacity-80" />
+            </div>
+
+            <nav aria-label="Mobile" className="relative flex min-h-full flex-col justify-between px-6 pb-10 pt-28">
+              <ul className="space-y-1">
+                {NAV_ITEMS.map((item, i) => (
+                  <motion.li
+                    key={item.id}
+                    initial={{ opacity: 0, x: -30 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.15 + i * 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <a
+                      href={`#${item.id}`}
+                      onClick={(e) => go(e, item.id)}
+                      aria-current={highlighted === item.id ? 'location' : undefined}
+                      className="group flex items-baseline gap-4 py-1 text-ink"
+                    >
+                      <span className="label-mono w-6 opacity-60">{String(i + 1).padStart(2, '0')}</span>
+                      <span
+                        className={`font-poster text-[clamp(2.1rem,10.5vw,4.5rem)] transition-colors group-hover:text-paper ${
+                          highlighted === item.id ? 'text-paper' : ''
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </a>
+                  </motion.li>
+                ))}
+              </ul>
+
+              <div className="mt-10 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenResume();
+                  }}
+                  className="btn btn-ink"
+                >
+                  <FileText className="h-4 w-4" />
+                  Resume
+                </button>
+                <a
+                  href={PERSONAL_INFO.links.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-yellow"
+                >
+                  <Github className="h-4 w-4" />
+                  GitHub
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href={PERSONAL_INFO.links.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn"
+                >
+                  <Linkedin className="h-4 w-4" />
+                  LinkedIn
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };

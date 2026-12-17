@@ -1,226 +1,163 @@
-import React, { useEffect } from 'react';
-import { X, Download, Printer } from 'lucide-react';
+import React from 'react';
+import { Download, Printer, X } from 'lucide-react';
 import {
-  PERSONAL_INFO,
-  EDUCATION_TIMELINE,
-  SKILL_CATEGORIES,
-  FEATURED_PROJECTS,
   ACHIEVEMENTS,
-  CERTIFICATIONS,
   BEYOND_TECHNOLOGY,
+  CERTIFICATIONS,
+  EDUCATION_TIMELINE,
+  FEATURED_PROJECTS,
+  PERSONAL_INFO,
+  SKILL_CATEGORIES,
 } from '../data/portfolioData';
-import { generateResumeHtmlDocument } from '../utils/portfolioLogic';
+import { downloadResume, printResume } from '../utils/resumeActions';
+import { Modal } from './ui/Modal';
 
 interface ResumeModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+const Heading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <h4 className="label-mono mb-3 flex items-center gap-3 text-ink">
+    <span aria-hidden="true" className="h-3 w-3 border-2 border-ink bg-paint-pink" />
+    {children}
+    <span aria-hidden="true" className="h-0.5 flex-1 bg-ink/15" />
+  </h4>
+);
 
-  if (!isOpen) return null;
-
-  const handleDownloadResumeFile = () => {
-    const htmlContent = generateResumeHtmlDocument();
-    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'Suchand_C_Achar_Resume.html';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handlePrintResume = () => {
-    window.print();
-  };
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="resume-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto"
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#141419] border border-zinc-800 shadow-2xl text-zinc-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Top Action Bar */}
-        <div className="sticky top-0 z-20 px-6 py-4 bg-[#141419]/95 backdrop-blur-md border-b border-zinc-800 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono text-violet-400">CURRICULUM VITAE</div>
-            <h2 id="resume-modal-title" className="text-lg sm:text-xl font-bold text-white">
-              {PERSONAL_INFO.fullName} — Resume
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handlePrintResume}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print / Save PDF</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadResumeFile}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 transition-all cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download Resume</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close resume modal"
-              className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Structured Resume Sheet */}
-        <div className="p-6 sm:p-10 space-y-7 text-sm">
-          <div className="border-b border-zinc-800 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <h3 className="text-2xl font-extrabold text-white">{PERSONAL_INFO.fullName}</h3>
-              <p className="text-xs font-mono text-violet-300 mt-0.5">
-                Information Science & Engineering · Software Engineer
-              </p>
-            </div>
-            <div className="text-xs font-mono text-zinc-400 space-y-0.5 sm:text-right">
-              <div>{PERSONAL_INFO.location}</div>
-              <div>{PERSONAL_INFO.email}</div>
-              <div>github.com/Suchand06 · linkedin.com/in/suchand-c-achar</div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-cyan-400">Summary</h4>
-            <p className="text-zinc-300 leading-relaxed">{PERSONAL_INFO.resumeSummary}</p>
-          </div>
-
-          <div className="space-y-3">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-cyan-400">Education</h4>
-            <div className="space-y-3">
-              {EDUCATION_TIMELINE.map((ed) => (
-                <div
-                  key={ed.id}
-                  className="p-3.5 rounded-xl bg-[#0D0D11] border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div>
-                    <div className="font-bold text-white">
-                      {ed.institution} ({ed.location})
-                    </div>
-                    <div className="text-xs text-zinc-300">{ed.degree}</div>
-                  </div>
-                  <div className="text-xs font-mono sm:text-right shrink-0">
-                    <div className="text-violet-300 font-bold">
-                      {ed.primaryScoreLabel}: {ed.primaryScoreValue}
-                    </div>
-                    <div className="text-zinc-500">
-                      {ed.year}
-                      {ed.secondaryScore ? ` · ${ed.secondaryScore}` : ''}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-              Technical Skills
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              {SKILL_CATEGORIES.map((cat) => (
-                <div
-                  key={cat.id}
-                  className="p-3 rounded-xl bg-[#0D0D11] border border-zinc-800/80"
-                >
-                  <span className="font-semibold text-white">{cat.title}: </span>
-                  <span className="text-zinc-300">
-                    {cat.skills.map((s) => s.name).join(', ')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-              Featured Projects
-            </h4>
-            <div className="space-y-2.5">
-              {FEATURED_PROJECTS.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="p-3.5 rounded-xl bg-[#0D0D11] border border-zinc-800/80 space-y-1"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-white">{proj.title}</span>
-                    <span className="text-xs font-mono text-zinc-400">
-                      {proj.techStack.slice(0, 5).join(' · ')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-300">{proj.shortDescription}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <h4 className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                Achievements & Certifications
-              </h4>
-              <ul className="space-y-1.5 text-xs text-zinc-300">
-                {ACHIEVEMENTS.map((a) => (
-                  <li key={a.id}>
-                    • <strong className="text-white">{a.metric} {a.title}:</strong> {a.description}
-                  </li>
-                ))}
-                {CERTIFICATIONS.map((c) => (
-                  <li key={c.id}>
-                    • <strong className="text-white">{c.title}</strong> — {c.instructor} ({c.platform})
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-2">
-              <h4 className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                Extracurricular Leadership
-              </h4>
-              <div className="text-xs text-zinc-300 space-y-1">
-                <div className="font-semibold text-white">
-                  {BEYOND_TECHNOLOGY.organization} — {BEYOND_TECHNOLOGY.role}
-                </div>
-                {BEYOND_TECHNOLOGY.milestones.map((m) => (
-                  <div key={m.id}>• {m.description}</div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+/** Résumé preview sheet with print-to-PDF and HTML download. */
+export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => (
+  <Modal
+    open={isOpen}
+    onClose={onClose}
+    labelledBy="resume-modal-title"
+    panelClassName="max-w-4xl border-2 border-ink bg-paper text-ink shadow-[12px_12px_0_0_var(--color-paint-yellow)]"
+  >
+    {/* Action bar */}
+    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b-2 border-ink bg-paint-yellow px-5 py-4 sm:px-8">
+      <div>
+        <p className="label-mono text-ink/70">Curriculum vitae</p>
+        <h2 id="resume-modal-title" className="font-poster text-3xl sm:text-4xl">
+          {PERSONAL_INFO.fullName} — Resume
+        </h2>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={printResume} className="btn btn-sm">
+          <Printer className="h-3.5 w-3.5" />
+          Print / Save PDF
+        </button>
+        <button type="button" onClick={downloadResume} className="btn btn-ink btn-sm" data-autofocus>
+          <Download className="h-3.5 w-3.5" />
+          Download resume
+        </button>
+        <button type="button" onClick={onClose} aria-label="Close resume" className="icon-btn h-10 w-10">
+          <X className="h-5 w-5" />
+        </button>
       </div>
     </div>
-  );
-};
+
+    {/* Sheet */}
+    <div className="space-y-8 p-5 text-sm sm:p-10">
+      <div className="flex flex-col justify-between gap-4 border-b-2 border-ink pb-6 sm:flex-row sm:items-end">
+        <div>
+          <h3 className="font-poster text-5xl">{PERSONAL_INFO.fullName}</h3>
+          <p className="label-mono mt-2 text-ink/70">Information Science &amp; Engineering · Software Engineer</p>
+        </div>
+        <div className="space-y-0.5 font-mono text-xs text-ink/70 sm:text-right">
+          <div>{PERSONAL_INFO.location}</div>
+          <div>{PERSONAL_INFO.email}</div>
+          <div>github.com/Suchand06 · linkedin.com/in/suchand-c-achar</div>
+        </div>
+      </div>
+
+      <section>
+        <Heading>Summary</Heading>
+        <p className="leading-relaxed text-ink/85">{PERSONAL_INFO.resumeSummary}</p>
+      </section>
+
+      <section>
+        <Heading>Education</Heading>
+        <ul className="space-y-3">
+          {EDUCATION_TIMELINE.map((ed) => (
+            <li
+              key={ed.id}
+              className="flex flex-col justify-between gap-2 border-2 border-ink/15 bg-wall/60 p-4 sm:flex-row sm:items-center"
+            >
+              <div>
+                <div className="font-bold">
+                  {ed.institution} ({ed.location})
+                </div>
+                <div className="text-xs text-ink/75">{ed.degree}</div>
+              </div>
+              <div className="shrink-0 font-mono text-xs sm:text-right">
+                <div className="font-bold">
+                  {ed.primaryScoreLabel}: {ed.primaryScoreValue}
+                </div>
+                <div className="text-ink/60">
+                  {ed.year}
+                  {ed.secondaryScore ? ` · ${ed.secondaryScore}` : ''}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <Heading>Technical skills</Heading>
+        <ul className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+          {SKILL_CATEGORIES.map((cat) => (
+            <li key={cat.id} className="border-2 border-ink/15 bg-wall/60 p-3">
+              <span className="font-bold">{cat.title}: </span>
+              <span className="text-ink/80">{cat.skills.map((s) => s.name).join(', ')}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <Heading>Featured projects</Heading>
+        <ul className="space-y-2.5">
+          {FEATURED_PROJECTS.map((proj) => (
+            <li key={proj.id} className="space-y-1 border-2 border-ink/15 bg-wall/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold">{proj.title}</span>
+                <span className="font-mono text-xs text-ink/60">{proj.techStack.slice(0, 5).join(' · ')}</span>
+              </div>
+              <p className="text-xs text-ink/80">{proj.shortDescription}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+        <section>
+          <Heading>Achievements &amp; certifications</Heading>
+          <ul className="space-y-2 text-xs text-ink/80">
+            {ACHIEVEMENTS.map((a) => (
+              <li key={a.id}>
+                • <strong className="text-ink">{a.metric} {a.title}:</strong> {a.description}
+              </li>
+            ))}
+            {CERTIFICATIONS.map((c) => (
+              <li key={c.id}>
+                • <strong className="text-ink">{c.title}</strong> — {c.instructor} ({c.platform})
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <Heading>Extracurricular leadership</Heading>
+          <div className="space-y-1.5 text-xs text-ink/80">
+            <div className="font-bold text-ink">
+              {BEYOND_TECHNOLOGY.organization} — {BEYOND_TECHNOLOGY.role}
+            </div>
+            {BEYOND_TECHNOLOGY.milestones.map((m) => (
+              <div key={m.id}>• {m.description}</div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  </Modal>
+);
