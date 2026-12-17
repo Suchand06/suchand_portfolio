@@ -95,7 +95,7 @@ export const PERSONAL_INFO = {
   footerTagline: 'Building, Learning, and Solving.',
   timeZone: 'Asia/Kolkata',
   /**
-   * Optional portrait shown as a taped polaroid in the hero. Add an image to
+   * Optional portrait shown (in grayscale) on the hero ID card. Add an image to
    * /public (e.g. /images/profile.webp) and set the path here to enable it.
    */
   profileImage: undefined as string | undefined,

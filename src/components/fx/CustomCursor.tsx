@@ -1,13 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react';
 import { hasFinePointer, prefersReducedMotion } from '../../lib/env';
-import {
-  PAINT_HEX,
-  PaintColor,
-  cycleSprayColor,
-  getSprayColor,
-  subscribeSprayColor,
-} from '../../lib/paint';
 
 type CursorMode = 'hidden' | 'default' | 'hover' | 'field';
 
@@ -15,15 +8,15 @@ const INTERACTIVE = 'a, button, [role="button"], [role="tab"], label, summary, [
 const FIELD = 'input, textarea, select, [contenteditable="true"]';
 
 /**
- * Spray-can cursor for mouse users: a paint dot (current spray colour) plus a
- * trailing ring that swells over interactive elements and can show a label
- * (data-cursor-label). Clicking empty space swaps the paint colour.
+ * Cursor for mouse users: a dot plus a trailing ring, both blended with
+ * `difference` so they invert whatever is beneath (black on light, white on
+ * dark). The ring swells over interactive elements and can show a label
+ * (data-cursor-label).
  */
 export const CustomCursor: React.FC = () => {
   const [enabled, setEnabled] = useState(false);
   const [mode, setMode] = useState<CursorMode>('hidden');
   const [label, setLabel] = useState('');
-  const [color, setColor] = useState<PaintColor>(getSprayColor());
 
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
@@ -33,8 +26,6 @@ export const CustomCursor: React.FC = () => {
   useEffect(() => {
     setEnabled(hasFinePointer() && !prefersReducedMotion());
   }, []);
-
-  useEffect(() => subscribeSprayColor(setColor), []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -56,20 +47,12 @@ export const CustomCursor: React.FC = () => {
       setLabel(interactive?.getAttribute('data-cursor-label') ?? '');
     };
     const onLeave = () => setMode('hidden');
-    const onDown = (e: PointerEvent) => {
-      const target = e.target as Element | null;
-      if (e.pointerType === 'mouse' && !target?.closest(`${INTERACTIVE}, ${FIELD}, [data-no-paint]`)) {
-        cycleSprayColor();
-      }
-    };
 
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown);
     root.addEventListener('mouseleave', onLeave);
     return () => {
       root.classList.remove('has-custom-cursor');
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
       root.removeEventListener('mouseleave', onLeave);
     };
   }, [enabled, x, y]);
@@ -96,12 +79,11 @@ export const CustomCursor: React.FC = () => {
         />
       </motion.div>
 
-      {/* paint dot */}
-      <motion.div className="pointer-events-none fixed left-0 top-0 z-[1101]" style={{ x, y }}>
+      {/* dot */}
+      <motion.div className="pointer-events-none fixed left-0 top-0 z-[1101] mix-blend-difference" style={{ x, y }}>
         <motion.div
-          className="-translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink"
-          style={{ backgroundColor: PAINT_HEX[color] }}
-          animate={{ width: 12, height: 12, scale: visible ? (mode === 'hover' ? 0.6 : 1) : 0 }}
+          className="-translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+          animate={{ width: 8, height: 8, scale: visible ? (mode === 'hover' ? 0 : 1) : 0 }}
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
         />
       </motion.div>
@@ -112,8 +94,7 @@ export const CustomCursor: React.FC = () => {
           {visible && label && (
             <motion.span
               key={label}
-              className="label-mono absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap border-2 border-ink px-2 py-1 text-ink"
-              style={{ backgroundColor: PAINT_HEX[color] }}
+              className="label-mono absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap border border-paper bg-ink px-2 py-1 text-paper"
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.6 }}

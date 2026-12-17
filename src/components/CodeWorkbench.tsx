@@ -22,11 +22,12 @@ function highlight(code: string): React.ReactNode[] {
   while ((m = TOKEN_RE.exec(code))) {
     if (m.index > last) out.push(code.slice(last, m.index));
     const [text, comment, str, num, word] = m;
-    if (comment) out.push(<span key={key++} className="italic text-paper/40">{text}</span>);
-    else if (str) out.push(<span key={key++} className="text-paint-yellow">{text}</span>);
-    else if (num) out.push(<span key={key++} className="text-paint-lime">{text}</span>);
-    else if (word && KEYWORDS.has(word)) out.push(<span key={key++} className="text-paint-pink">{text}</span>);
-    else if (word && /^[A-Z]/.test(word)) out.push(<span key={key++} className="text-[#8fb0ff]">{text}</span>);
+    // Grayscale theme: tone + weight + style carry the token types.
+    if (comment) out.push(<span key={key++} className="italic text-paper/35">{text}</span>);
+    else if (str) out.push(<span key={key++} className="text-ash">{text}</span>);
+    else if (num) out.push(<span key={key++} className="text-paper underline decoration-paper/30 underline-offset-2">{text}</span>);
+    else if (word && KEYWORDS.has(word)) out.push(<span key={key++} className="font-bold text-paper">{text}</span>);
+    else if (word && /^[A-Z]/.test(word)) out.push(<span key={key++} className="font-semibold text-paper/90">{text}</span>);
     else out.push(text);
     last = m.index + text.length;
   }
@@ -56,14 +57,14 @@ export const CodeWorkbench: React.FC<{ className?: string }> = ({ className = ''
 
   return (
     <div
-      className={`relative border-2 border-ink bg-asphalt text-paper shadow-[10px_10px_0_0_var(--color-paint-pink)] ${className}`}
+      className={`relative border-2 border-ink bg-ink-2 text-paper/75 shadow-hard-lg ${className}`}
     >
       {/* Window chrome + file tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-ink px-4 py-3">
         <div className="flex items-center gap-1.5" aria-hidden="true">
-          <span className="h-3 w-3 rounded-full border border-ink bg-paint-pink" />
-          <span className="h-3 w-3 rounded-full border border-ink bg-paint-yellow" />
-          <span className="h-3 w-3 rounded-full border border-ink bg-paint-lime" />
+          <span className="h-2.5 w-2.5 rounded-full bg-paper" />
+          <span className="h-2.5 w-2.5 rounded-full bg-paper/50" />
+          <span className="h-2.5 w-2.5 rounded-full bg-paper/20" />
         </div>
         <div role="tablist" aria-label="Workbench files" className="flex flex-wrap gap-1.5" onKeyDown={onTabKeyDown}>
           {HERO_WORKBENCH_TABS.map((tab, i) => {
@@ -81,9 +82,9 @@ export const CodeWorkbench: React.FC<{ className?: string }> = ({ className = ''
                 aria-controls="wb-panel"
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveId(tab.id)}
-                className={`rounded-full border-2 px-3 py-1 font-mono text-[11px] font-bold transition-colors ${
+                className={`border px-3 py-1 font-mono text-[11px] font-bold transition-colors ${
                   selected
-                    ? 'border-paint-yellow bg-paint-yellow text-ink'
+                    ? 'border-paper bg-paper text-ink'
                     : 'border-paper/20 text-paper/70 hover:border-paper/60 hover:text-paper'
                 }`}
               >
@@ -101,8 +102,7 @@ export const CodeWorkbench: React.FC<{ className?: string }> = ({ className = ''
         role="tabpanel"
         aria-labelledby={`wb-tab-${activeIndex}`}
         tabIndex={0}
-        className="bg-halftone relative min-h-[260px] overflow-x-auto p-5 font-mono text-[12px] leading-relaxed sm:text-[13px]"
-        style={{ '--dot': 'rgb(255 255 255 / 0.05)' } as React.CSSProperties}
+        className="bg-dots relative min-h-[260px] overflow-x-auto p-5 font-mono text-[12px] leading-relaxed [--dot:rgb(255_255_255/0.05)] [--focus:var(--color-paper)] sm:text-[13px]"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.pre
@@ -119,35 +119,35 @@ export const CodeWorkbench: React.FC<{ className?: string }> = ({ className = ''
       </div>
 
       {/* Terminal */}
-      <div className="space-y-3 border-t-2 border-ink bg-[#0e0e0e] p-4">
+      <div className="space-y-3 border-t border-paper/10 bg-ink p-4 [--focus:var(--color-paper)]">
         <div className="flex items-center justify-between gap-3">
-          <span className="label-mono inline-flex items-center gap-2 text-paint-lime">
+          <span className="label-mono inline-flex items-center gap-2 text-paper">
             <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
             workbench-shell
           </span>
           <button
             type="button"
             onClick={() => setCommandIndex((i) => (i + 1) % WORKBENCH_TERMINAL_COMMANDS.length)}
-            className="btn btn-yellow btn-sm"
+            className="btn btn-light btn-sm"
           >
             <Play className="h-3 w-3" />
             Run next check
           </button>
         </div>
-        <div className="border-2 border-paper/10 bg-asphalt p-3 font-mono text-xs" aria-live="polite">
+        <div className="border border-paper/15 bg-ink-2 p-3 font-mono text-xs" aria-live="polite">
           <div className="truncate text-paper/85">
-            <span className="text-paint-pink">suchand@bmsce</span>
+            <span className="font-bold text-paper">suchand@bmsce</span>
             <span className="text-paper/40">:~$ </span>
             {command.cmd}
           </div>
-          <div className="mt-1.5 flex items-start gap-1.5 text-paint-lime">
+          <div className="mt-1.5 flex items-start gap-1.5 text-ash">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{command.res}</span>
           </div>
         </div>
         <div className="label-mono flex flex-wrap justify-between gap-2 text-[10px] text-paper/45">
           <span>React · Python · C++ · FastAPI · AI/RAG</span>
-          <span className="text-paint-yellow/80">{active.output.split('·')[0]}</span>
+          <span className="text-paper/70">{active.output.split('·')[0]}</span>
         </div>
       </div>
     </div>

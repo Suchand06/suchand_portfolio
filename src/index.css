@@ -1,42 +1,40 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   STREET SPEC — design tokens
-   A paste-up wall of posters, stickers, tape and spray paint, laid out on a
-   strict engineering grid: bold 2px ink outlines, hard offset shadows,
-   condensed poster type and mono "spec sheet" labels.
+   MONO SPEC — design tokens
+   A strictly grayscale, editorial-brutalist system: an engineering grid,
+   2px ink rules, hard offset shadows, oversized grotesk display type and
+   mono "spec sheet" labels. Contrast and rhythm come from alternating
+   light, mid-gray and black sections — never from hue.
    ========================================================================== */
 
 @theme {
-  /* Neutrals */
-  --color-ink: #111111;
-  --color-asphalt: #151515;
-  --color-asphalt-2: #1f1f1f;
-  --color-wall: #efe9dd;
-  --color-paper: #fbf8f1;
-  --color-concrete: #d8d1c2;
-
-  /* Spray-paint palette */
-  --color-paint-pink: #ff3d8b;
-  --color-paint-yellow: #ffd60a;
-  --color-paint-blue: #2f5bff;
-  --color-paint-lime: #a3f04b;
-  --color-paint-orange: #ff6b1a;
-  --color-paint-violet: #7c3aed;
+  /* Grayscale ramp (no hue anywhere) */
+  --color-ink: #0a0a0a; /* primary black — text, rules, dark sections */
+  --color-ink-2: #141414; /* dark panels */
+  --color-ink-3: #1f1f1f; /* raised dark panels */
+  --color-graphite: #3a3a3a; /* dark borders, shadows on dark */
+  --color-steel: #5c5c5c; /* secondary text on light (6.2:1 on paper) */
+  --color-ash: #9e9e9e; /* secondary text on dark (7.4:1 on ink) */
+  --color-fog: #cfcfcf; /* hairlines on light */
+  --color-mist: #e4e4e4; /* mid-gray sections */
+  --color-paper: #f2f2f2; /* light sections */
+  --color-chalk: #fafafa; /* cards on light */
 
   /* Type */
   --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Archivo", "Arial Narrow", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-marker: "Permanent Marker", "Comic Sans MS", cursive;
-  --font-tag: "Sedgwick Ave Display", "Permanent Marker", cursive;
 
-  /* Hard, sticker-like elevation */
-  --shadow-hard-sm: 3px 3px 0 0 var(--color-ink);
-  --shadow-hard: 6px 6px 0 0 var(--color-ink);
-  --shadow-hard-lg: 10px 10px 0 0 var(--color-ink);
+  /* Hard, print-like elevation */
+  --shadow-hard-sm: 3px 3px 0 0 var(--shadow-c, var(--color-ink));
+  --shadow-hard: 6px 6px 0 0 var(--shadow-c, var(--color-ink));
+  --shadow-hard-lg: 10px 10px 0 0 var(--shadow-c, var(--color-ink));
 
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Breakpoints (Tailwind defaults, restated for the spec):
+     sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536 */
 }
 
 /* ==========================================================================
@@ -45,7 +43,7 @@
 
 @layer base {
   html {
-    background-color: var(--color-wall);
+    background-color: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -59,12 +57,12 @@
   }
 
   ::selection {
-    background: var(--color-paint-pink);
-    color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-paint-blue);
+    outline: 2px solid var(--focus, var(--color-ink));
     outline-offset: 3px;
   }
 
@@ -126,13 +124,25 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
    ========================================================================== */
 
 @layer components {
-  /* Condensed wheat-paste poster headline */
-  .font-poster {
+  /* Dark surface: flips text, focus ring, rules and shadows for children */
+  .theme-dark {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    --fg: var(--color-paper);
+    --focus: var(--color-paper);
+    --line: rgb(255 255 255 / 0.14);
+    --shadow-c: var(--color-graphite);
+    --hl-bg: var(--color-paper);
+    --hl-fg: var(--color-ink);
+  }
+
+  /* Oversized grotesk display */
+  .font-display {
     font-family: var(--font-display);
     font-weight: 900;
-    font-stretch: 76%;
+    font-stretch: 88%;
     text-transform: uppercase;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.035em;
     line-height: 0.86;
   }
 
@@ -140,27 +150,17 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
   .label-mono {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
+    font-weight: 500;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     line-height: 1.4;
   }
 
-  .font-marker {
-    font-family: var(--font-marker);
-    font-weight: 400;
-    letter-spacing: 0.01em;
-  }
-
-  .font-tag {
-    font-family: var(--font-tag);
-    font-weight: 400;
-  }
-
   /* --- Buttons ----------------------------------------------------------- */
   .btn {
-    --btn-bg: var(--color-paper);
+    --btn-bg: var(--color-chalk);
     --btn-fg: var(--color-ink);
+    --btn-border: var(--color-ink);
     --btn-shadow: var(--color-ink);
     position: relative;
     display: inline-flex;
@@ -169,13 +169,13 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
     gap: 0.6rem;
     min-height: 3rem;
     padding: 0.8rem 1.35rem;
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--btn-border);
     background-color: var(--btn-bg);
     color: var(--btn-fg);
     font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     white-space: nowrap;
     box-shadow: 4px 4px 0 0 var(--btn-shadow);
@@ -204,45 +204,57 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
   .btn-sm:hover {
     box-shadow: 5px 5px 0 0 var(--btn-shadow);
   }
-  .btn-yellow {
-    --btn-bg: var(--color-paint-yellow);
-  }
-  .btn-pink {
-    --btn-bg: var(--color-paint-pink);
-  }
-  .btn-lime {
-    --btn-bg: var(--color-paint-lime);
-  }
-  .btn-ink {
+  /* Solid black */
+  .btn-solid {
     --btn-bg: var(--color-ink);
     --btn-fg: var(--color-paper);
-    --btn-shadow: var(--color-paint-pink);
+    --btn-shadow: var(--color-steel);
   }
-  .btn-accent {
-    --btn-bg: var(--accent, var(--color-paint-yellow));
-    --btn-fg: var(--accent-on, var(--color-ink));
+  /* For dark surfaces: light button, graphite shadow */
+  .btn-light {
+    --btn-bg: var(--color-paper);
+    --btn-fg: var(--color-ink);
+    --btn-border: var(--color-paper);
+    --btn-shadow: var(--color-graphite);
+  }
+  /* Outline on dark surfaces */
+  .btn-ghost-dark {
+    --btn-bg: transparent;
+    --btn-fg: var(--color-paper);
+    --btn-border: var(--color-paper);
+    --btn-shadow: var(--color-graphite);
+  }
+  .btn-ghost-dark:hover {
+    --btn-bg: var(--color-paper);
+    --btn-fg: var(--color-ink);
   }
 
-  /* Square icon button (44px touch target) */
+  /* Square icon button (44px touch target) — inverts on hover */
   .icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
-    border: 2px solid var(--color-ink);
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    border: 2px solid currentColor;
+    background-color: transparent;
+    color: inherit;
     box-shadow: var(--shadow-hard-sm);
     transition:
       transform 0.18s var(--ease-snap),
       box-shadow 0.18s var(--ease-snap),
-      background-color 0.18s ease;
+      background-color 0.18s ease,
+      color 0.18s ease;
   }
   .icon-btn:hover {
-    transform: translate(-2px, -2px) rotate(-4deg);
-    box-shadow: 5px 5px 0 0 var(--color-ink);
-    background-color: var(--hover-bg, var(--color-paint-yellow));
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 0 var(--shadow-c, var(--color-ink));
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .theme-dark .icon-btn:hover {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
   }
   .icon-btn:active {
     transform: translate(3px, 3px);
@@ -250,116 +262,123 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
   }
 
   /* --- Surfaces ---------------------------------------------------------- */
-  .poster {
+  .card {
     position: relative;
-    background-color: var(--color-paper);
+    background-color: var(--color-chalk);
+    color: var(--color-ink);
     border: 2px solid var(--color-ink);
     box-shadow: var(--shadow-hard);
+    --fg: var(--color-ink);
+    --focus: var(--color-ink);
+    --shadow-c: var(--color-ink);
+    --hl-bg: var(--color-ink);
+    --hl-fg: var(--color-paper);
+  }
+
+  .card-dark {
+    position: relative;
+    background-color: var(--color-ink-2);
+    color: var(--color-paper);
+    border: 1px solid var(--line, rgb(255 255 255 / 0.14));
   }
 
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.3rem 0.7rem;
-    border: 1.5px solid currentColor;
-    border-radius: 999px;
+    gap: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid currentColor;
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     line-height: 1.2;
     white-space: nowrap;
   }
   .chip-solid {
     border-color: var(--color-ink);
-    background-color: var(--accent, var(--color-paint-yellow));
-    color: var(--accent-on, var(--color-ink));
+    background-color: var(--color-ink);
+    color: var(--color-paper);
   }
-
-  /* Masking tape strip with torn ends */
-  .tape {
-    position: absolute;
-    display: block;
-    width: 6.5rem;
-    height: 1.65rem;
-    background-color: rgb(255 246 214 / 0.82);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
-    clip-path: polygon(3% 0, 97% 0, 100% 14%, 97% 28%, 100% 42%, 97% 57%, 100% 71%, 97% 86%, 100% 100%, 3% 100%, 0 86%, 3% 71%, 0 57%, 3% 42%, 0 28%, 3% 14%, 0 0);
-    z-index: 5;
-    pointer-events: none;
-  }
-  .tape-pink {
-    background-color: rgb(255 61 139 / 0.78);
-  }
-  .tape-blue {
-    background-color: rgb(47 91 255 / 0.7);
-  }
-  .tape-lime {
-    background-color: rgb(163 240 75 / 0.8);
-  }
-
-  /* Graffiti block letters: fill + fat outline + stacked 3D shadow */
-  .graffiti-3d {
-    color: var(--fill, var(--color-paint-yellow));
-    -webkit-text-stroke: var(--stroke-w, 0.07em) var(--color-ink);
-    paint-order: stroke fill;
-    text-shadow:
-      0.035em 0.035em 0 var(--shadow-c, var(--color-paint-pink)),
-      0.07em 0.07em 0 var(--color-ink);
-  }
-
-  .text-outline {
-    color: transparent;
-    -webkit-text-stroke: var(--stroke-w, 2px) var(--stroke-c, var(--color-ink));
-  }
-
-  /* Highlighter / marker stroke behind words */
-  .marker-hl {
-    background-image: linear-gradient(
-      100deg,
-      transparent 0.2em,
-      var(--hl, var(--color-paint-yellow)) 0.2em,
-      var(--hl, var(--color-paint-yellow)) calc(100% - 0.1em),
-      transparent calc(100% - 0.1em)
-    );
-    background-size: 100% 78%;
-    background-position: 0 70%;
-    background-repeat: no-repeat;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+  .theme-dark .chip-solid {
+    border-color: var(--color-paper);
+    background-color: var(--color-paper);
     color: var(--color-ink);
   }
 
-  /* Caution-tape stripes */
-  .caution-stripes {
+  /* Outlined text. Stroke follows the surface (--fg), since currentColor
+     would be the transparent fill. */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: var(--stroke-w, 2px) var(--stroke-c, var(--fg, var(--color-ink)));
+  }
+  /* Outlined text that fills solid on hover */
+  .text-outline-fill {
+    color: transparent;
+    -webkit-text-stroke: var(--stroke-w, 2px) var(--stroke-c, var(--fg, var(--color-ink)));
+    transition: color 0.35s var(--ease-snap);
+  }
+  .text-outline-fill:hover {
+    color: var(--stroke-c, var(--fg, var(--color-ink)));
+  }
+
+  /* Inverted word highlight (black block on light, white block on dark) */
+  .hl {
+    background-color: var(--hl-bg, var(--color-ink));
+    color: var(--hl-fg, var(--color-paper));
+    padding: 0 0.12em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Underline that draws in from the left */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 2px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.35s var(--ease-snap);
+  }
+  .link-draw:hover,
+  .link-draw:focus-visible {
+    background-size: 100% 2px;
+  }
+
+  /* Diagonal hatching (monochrome texture) */
+  .hatch {
     background-image: repeating-linear-gradient(
       -45deg,
-      var(--color-ink) 0 10px,
-      transparent 10px 20px
+      currentColor 0 1px,
+      transparent 1px 7px
     );
   }
 
   /* --- Textures ---------------------------------------------------------- */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(0 0 0 / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  .bg-grid-dark {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  .bg-dots {
+    background-image: radial-gradient(var(--dot, rgb(0 0 0 / 0.16)) 1px, transparent 1.4px);
+    background-size: 18px 18px;
+  }
   .bg-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
   }
 
-  .bg-bricks {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='56'%3E%3Cpath d='M0 1h112M0 29h112M1 0v28M57 0v28M29 28v28M85 28v28' fill='none' stroke='%23000' stroke-opacity='.055' stroke-width='2'/%3E%3C/svg%3E");
-    background-size: 112px 56px;
-  }
-
-  .bg-bricks-light {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='56'%3E%3Cpath d='M0 1h112M0 29h112M1 0v28M57 0v28M29 28v28M85 28v28' fill='none' stroke='%23fff' stroke-opacity='.045' stroke-width='2'/%3E%3C/svg%3E");
-    background-size: 112px 56px;
-  }
-
-  .bg-halftone {
-    background-image: radial-gradient(var(--dot, rgb(0 0 0 / 0.12)) 1.3px, transparent 1.8px);
-    background-size: 14px 14px;
+  /* Images rendered in grayscale to stay within the palette */
+  .img-mono {
+    filter: grayscale(1) contrast(1.06);
   }
 
   /* --- Marquee ----------------------------------------------------------- */
@@ -384,15 +403,15 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
     z-index: 2000;
     transform: translateY(-200%);
     padding: 0.75rem 1rem;
-    background: var(--color-paint-yellow);
-    color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
     border: 2px solid var(--color-ink);
     font-family: var(--font-mono);
     font-weight: 700;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    box-shadow: var(--shadow-hard-sm);
+    box-shadow: 3px 3px 0 0 var(--color-steel);
   }
   .skip-link:focus {
     transform: translateY(0);
@@ -405,13 +424,9 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
   }
 }
 
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
+@keyframes blink {
   50% {
-    transform: translateY(-10px);
+    opacity: 0;
   }
 }
 
@@ -455,12 +470,12 @@ html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-wall);
+  background: var(--color-paper);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--color-ink);
-  border: 2px solid var(--color-wall);
+  border: 2px solid var(--color-paper);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-paint-pink);
+  background: var(--color-steel);
 }

@@ -3,8 +3,6 @@ import { motion } from 'motion/react';
 import { PERSONAL_INFO } from '../../data/portfolioData';
 import { lockScroll, unlockScroll } from '../../lib/smoothScroll';
 import { prefersReducedMotion } from '../../lib/env';
-import { SprayBlob } from '../street/SprayBlob';
-import { DripEdge } from '../street/DripEdge';
 
 const SESSION_KEY = 'sca-preloader-seen';
 
@@ -18,7 +16,7 @@ export function shouldShowPreloader() {
   }
 }
 
-const STATUS = ['Shaking the can', 'Priming the wall', 'Laying down colour', 'Ready'];
+const STATUS = ['Compiling', 'Linking', 'Rendering', 'Ready'];
 
 interface PreloaderProps {
   /** Fired when the curtain starts lifting (hero intro can begin). */
@@ -71,7 +69,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onReveal, onDone }) => {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[1000] bg-paint-yellow text-ink"
+      className="theme-dark fixed inset-0 z-[1000]"
       initial={{ y: 0 }}
       animate={{ y: exiting ? '-100%' : 0 }}
       transition={{ duration: 0.95, ease: [0.76, 0, 0.24, 1] }}
@@ -83,47 +81,36 @@ export const Preloader: React.FC<PreloaderProps> = ({ onReveal, onDone }) => {
         {exiting ? 'Portfolio loaded' : 'Loading portfolio'}
       </div>
 
-      <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-        <div className="bg-grain absolute inset-0 opacity-[0.18] mix-blend-multiply" />
-        <SprayBlob color="pink" seed={11} className="absolute -right-24 -top-24 w-[46vmax] opacity-90" />
-        <SprayBlob color="blue" seed={4} className="absolute -bottom-32 -left-20 w-[38vmax] opacity-80" />
-      </div>
+      <div aria-hidden="true" className="bg-grid-dark absolute inset-0" />
 
       <div aria-hidden="true" className="relative flex h-full flex-col justify-between p-5 sm:p-10">
         <div className="flex items-start justify-between gap-6">
-          <span className="font-tag text-5xl leading-none sm:text-7xl" style={{ rotate: '-6deg' }}>
+          <span className="font-display grid h-12 place-items-center bg-paper px-3 text-2xl text-ink">
             {PERSONAL_INFO.brand}
           </span>
           <div className="label-mono text-right">
             <div>{PERSONAL_INFO.fullName}</div>
-            <div className="opacity-60">Portfolio — {new Date().getFullYear()}</div>
+            <div className="text-ash">Portfolio — {new Date().getFullYear()}</div>
           </div>
         </div>
 
         <div className="flex items-end gap-3">
-          <span className="font-poster text-[clamp(7rem,30vw,24rem)] leading-[0.78] tabular-nums">
+          <span className="font-display text-[clamp(7rem,30vw,24rem)] leading-[0.78] tabular-nums">
             {String(count).padStart(3, '0')}
           </span>
-          <span className="font-marker mb-[4vw] text-4xl sm:text-7xl" style={{ rotate: '-8deg' }}>
-            %
-          </span>
+          <span className="label-mono mb-[3vw] text-ash">%</span>
         </div>
 
         <div className="space-y-3">
-          <div className="h-4 w-full border-2 border-ink bg-paper">
-            <div
-              className="h-full bg-paint-pink"
-              style={{ width: `${count}%`, transition: 'width 80ms linear' }}
-            />
+          <div className="h-px w-full bg-paper/20">
+            <div className="h-full bg-paper" style={{ width: `${count}%`, transition: 'width 80ms linear' }} />
           </div>
-          <div className="label-mono flex justify-between gap-4">
+          <div className="label-mono flex justify-between gap-4 text-ash">
             <span>{status}…</span>
             <span>Bengaluru, IN</span>
           </div>
         </div>
       </div>
-
-      <DripEdge color="yellow" seed={21} count={22} minLength={30} maxLength={170} />
     </motion.div>
   );
 };

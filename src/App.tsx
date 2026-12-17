@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { TapeBand } from './components/TapeBand';
+import { Ticker } from './components/Ticker';
 import { AboutAndEducation } from './components/AboutAndEducation';
 import { SkillsSection } from './components/SkillsSection';
 import { ProjectsSection } from './components/ProjectsSection';
@@ -58,12 +58,12 @@ export default function App() {
 
       <Navbar activeSection={activeSection} onOpenResume={openResume} />
 
-      {/* Clips decorative paint (splatters, tapes, stickers) that bleeds past the
-          viewport edge. `clip` (unlike `hidden`) keeps sticky positioning working. */}
+      {/* Clips oversized display type and marquees that run past the viewport
+          edge. `clip` (unlike `hidden`) keeps sticky positioning working. */}
       <div className="overflow-x-clip">
         <main id="main" tabIndex={-1} className="outline-none">
           <Hero onOpenResume={openResume} ready={introReady} />
-          <TapeBand />
+          <Ticker />
           <AboutAndEducation />
           <SkillsSection />
           <ProjectsSection onSelectProject={setSelectedProject} />
