@@ -1,180 +1,160 @@
-import React, { useEffect } from 'react';
-import { X, Github, ExternalLink, CheckCircle2, Cpu, GitCommit } from 'lucide-react';
-import { ProjectItem } from '../data/portfolioData';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Cpu, ExternalLink, GitCommit, Github, X } from 'lucide-react';
+import { FEATURED_PROJECTS, ProjectItem } from '../data/portfolioData';
+import { accentStyle } from '../lib/paint';
+import { Modal } from './ui/Modal';
 import { ProjectMockup } from './ProjectMockups';
+import { projectColor, splitTitle } from './ProjectPoster';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
   onClose: () => void;
 }
 
+/** Full "case file" for a project: problem, architecture, metrics, features, workflow, links. */
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
+  // Keep the last project rendered while the exit animation plays.
+  const [shown, setShown] = useState<ProjectItem | null>(project);
   useEffect(() => {
-    if (!project) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [project, onClose]);
+    if (project) setShown(project);
+  }, [project]);
 
-  if (!project) return null;
+  const current = project ?? shown;
+  const index = current ? FEATURED_PROJECTS.indexOf(current) : 0;
+  const color = current ? projectColor(current.id, index) : 'yellow';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-project-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto"
-      onClick={onClose}
+    <Modal
+      open={Boolean(project)}
+      onClose={onClose}
+      labelledBy="modal-project-title"
+      panelClassName="max-w-5xl border-2 border-ink bg-paper text-ink"
+      panelStyle={accentStyle(color, { boxShadow: '12px 12px 0 0 var(--accent)' })}
     >
-      <div
-        className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#141419] border border-zinc-800 shadow-2xl text-zinc-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Sticky Top Header */}
-        <div className="sticky top-0 z-20 px-6 py-4 bg-[#141419]/95 backdrop-blur-md border-b border-zinc-800 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-xs font-mono text-violet-400">
-              {project.category} · {project.ownershipNote}
-            </div>
-            <h2
-              id="modal-project-title"
-              className="text-xl sm:text-2xl font-bold text-white truncate"
-            >
-              {project.title}
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close project details modal"
-            className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Visual Mockup Banner */}
-        <ProjectMockup project={project} />
-
-        {/* Detailed Body */}
-        <div className="p-6 sm:p-8 space-y-8">
-          {/* Overview & Problem Solved */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-violet-400">
-                Problem Addressed
-              </h3>
-              <p className="text-sm text-zinc-300 leading-relaxed">{project.problemSolved}</p>
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                System Architecture & Implementation
-              </h3>
-              <p className="text-sm text-zinc-300 leading-relaxed">
-                {project.architectureSummary}
+      {current && (
+        <>
+          {/* Header */}
+          <div className="sticky top-0 z-20 flex items-start justify-between gap-4 border-b-2 border-ink bg-(--accent) px-5 py-4 text-(--accent-on) sm:px-8">
+            <div className="min-w-0">
+              <p className="label-mono opacity-80">
+                Case file {String(index + 1).padStart(2, '0')} · {current.category}
               </p>
+              <h2 id="modal-project-title" className="font-poster mt-1 text-[clamp(2rem,5vw,3.5rem)]">
+                {splitTitle(current.title).name}
+              </h2>
+              <p className="mt-1 text-sm font-semibold opacity-90">{current.subtitle}</p>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close project details"
+              data-autofocus
+              className="icon-btn shrink-0"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
-          {/* Metrics Strip */}
-          {project.metrics && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {project.metrics.map((metric) => (
-                <div
-                  key={metric.label}
-                  className="p-4 rounded-xl bg-[#0D0D11] border border-zinc-800"
-                >
-                  <div className="text-xs font-mono text-zinc-400">{metric.label}</div>
-                  <div className="text-lg font-bold font-mono tabular-nums text-white mt-1">
-                    {metric.value}
+          <div className="border-b-2 border-ink">
+            <ProjectMockup project={current} />
+          </div>
+
+          <div className="space-y-10 p-5 sm:p-8">
+            <p className="flex items-center gap-2 font-mono text-xs text-ink/60">{current.ownershipNote}</p>
+
+            {/* Problem & architecture */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <section className="border-2 border-ink bg-wall p-5">
+                <h3 className="label-mono mb-3 inline-block bg-ink px-2 py-1 text-paper">Problem addressed</h3>
+                <p className="text-[15px] leading-relaxed">{current.problemSolved}</p>
+              </section>
+              <section className="border-2 border-ink bg-wall p-5">
+                <h3 className="label-mono mb-3 inline-block bg-ink px-2 py-1 text-paper">
+                  System architecture &amp; implementation
+                </h3>
+                <p className="text-[15px] leading-relaxed">{current.architectureSummary}</p>
+              </section>
+            </div>
+
+            {/* Metrics */}
+            {current.metrics && (
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {current.metrics.map((metric, i) => (
+                  <div
+                    key={metric.label}
+                    className="border-2 border-ink bg-paper p-4 shadow-hard-sm"
+                    style={{ rotate: `${(i - 1) * 0.8}deg` }}
+                  >
+                    <dt className="label-mono text-ink/60">{metric.label}</dt>
+                    <dd className="font-poster mt-2 text-3xl">{metric.value}</dd>
+                    <dd className="mt-1 text-xs text-ink/65">{metric.detail}</dd>
                   </div>
-                  <div className="text-xs text-zinc-500 mt-0.5">{metric.detail}</div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </dl>
+            )}
 
-          {/* Complete Feature Breakdown */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-violet-400" />
-              <span>Complete Feature & Technical Breakdown</span>
-            </h3>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-zinc-200">
-              {project.features.map((feat, idx) => (
-                <li
-                  key={idx}
-                  className="p-3 rounded-xl bg-[#0D0D11] border border-zinc-800/70 flex items-start gap-2.5"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {/* Features */}
+            <section>
+              <h3 className="font-poster mb-4 flex items-center gap-2 text-3xl">
+                <Cpu className="h-6 w-6" aria-hidden="true" />
+                Feature &amp; technical breakdown
+              </h3>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {current.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-3 border-2 border-ink/15 bg-wall/60 p-3 text-sm leading-relaxed">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-          {/* Execution Workflow */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-              <GitCommit className="w-4 h-4 text-cyan-400" />
-              <span>Engineering Workflow</span>
-            </h3>
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-zinc-300">
-              {project.workflowSteps.map((step, i) => (
-                <li
-                  key={i}
-                  className="p-3.5 rounded-xl bg-[#0D0D11] border border-zinc-800/70 flex items-start gap-3"
-                >
-                  <span className="font-mono text-xs font-bold text-violet-400">
-                    0{i + 1}.
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+            {/* Workflow */}
+            <section>
+              <h3 className="font-poster mb-4 flex items-center gap-2 text-3xl">
+                <GitCommit className="h-6 w-6" aria-hidden="true" />
+                Engineering workflow
+              </h3>
+              <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {current.workflowSteps.map((step, i) => (
+                  <li key={step} className="flex items-start gap-3 text-sm leading-relaxed">
+                    <span className="font-poster grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-(--accent) text-xl text-(--accent-on) shadow-hard-sm">
+                      {i + 1}
+                    </span>
+                    <span className="pt-1.5">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
 
-          {/* Technology Stack & Links */}
-          <div className="pt-6 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="text-xs font-mono text-zinc-500">Full Technology Stack</div>
-              <div className="text-xs sm:text-sm font-mono text-zinc-200">
-                {project.techStack.join(' · ')}
+            {/* Stack & links */}
+            <div className="flex flex-col gap-6 border-t-2 border-dashed border-ink/25 pt-8 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h3 className="label-mono mb-3 text-ink/60">Full technology stack</h3>
+                <ul className="flex flex-wrap gap-2">
+                  {current.techStack.map((tech) => (
+                    <li key={tech} className="chip border-ink bg-paper text-ink">
+                      {tech}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-3">
+                <a href={current.githubUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ink">
+                  <Github className="h-4 w-4" />
+                  View repository
+                </a>
+                {current.liveUrl && (
+                  <a href={current.liveUrl} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
+                    <ExternalLink className="h-4 w-4" />
+                    Open live demo
+                  </a>
+                )}
               </div>
             </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors"
-              >
-                <Github className="w-4 h-4" />
-                <span>View GitHub Repository</span>
-              </a>
-
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 transition-all"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>Open Live Deployment</span>
-                </a>
-              )}
-            </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 };

@@ -93,7 +93,61 @@ export const PERSONAL_INFO = {
     email: 'mailto:suchandacharya6@gmail.com',
   },
   footerTagline: 'Building, Learning, and Solving.',
+  timeZone: 'Asia/Kolkata',
+  /**
+   * Optional portrait shown as a taped polaroid in the hero. Add an image to
+   * /public (e.g. /images/profile.webp) and set the path here to enable it.
+   */
+  profileImage: undefined as string | undefined,
 };
+
+/** Primary in-page navigation (navbar, mobile menu and footer). */
+export const NAV_ITEMS = [
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'education', label: 'Education' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'achievements', label: 'Achievements' },
+  { id: 'contact', label: 'Contact' },
+] as const;
+
+/** Headline proof points shown along the bottom of the hero. */
+export const HERO_STATS = [
+  {
+    id: 'cgpa',
+    value: '8.25',
+    suffix: '/ 10',
+    label: 'CGPA · B.E. Information Science & Engineering, B.M.S. College of Engineering',
+  },
+  {
+    id: 'problems',
+    value: '400+',
+    label: 'Algorithmic problems solved across LeetCode & GeeksforGeeks',
+  },
+  {
+    id: 'ieeextreme',
+    value: '4th',
+    suffix: 'Place',
+    label: 'Collegiately in the IEEEXtreme 18.0 Global Programming Competition',
+  },
+  {
+    id: 'projects',
+    value: '6',
+    suffix: 'Systems',
+    label: 'Full-stack, local-first RAG, 3D WebGL, database & ML projects',
+  },
+];
+
+/** Technical specializations highlighted in the hero. */
+export const HERO_SPECIALIZATIONS = [
+  'C++ & DSA',
+  'React · TypeScript',
+  'FastAPI · Node.js',
+  'RAG & LLM Apps',
+  'Three.js · WebGL',
+  'SQL & MongoDB',
+];
 
 export const HERO_WORKBENCH_TABS = [
   {
@@ -145,6 +199,22 @@ cnn_model = Sequential([
     Dense(1)  # Traffic Volume regression target
 ])`,
     output: '✓ Test Set (1,788 samples): R² = 0.9957 · RMSE = 853.09 · MAE = 640.21',
+  },
+];
+
+/** Commands cycled through by the workbench terminal's "Run next check" button. */
+export const WORKBENCH_TERMINAL_COMMANDS = [
+  {
+    cmd: 'repolens query "How are citations validated?"',
+    res: 'Verified 4 AST spans across CitationCard.tsx & verifier.py (Grounding: 0.96)',
+  },
+  {
+    cmd: 'pytest backend/services/ats_engine.py',
+    res: 'PASSED: TF-IDF + Jaccard similarity & 60%+ keyword boost verified',
+  },
+  {
+    cmd: 'g++ -O3 dsa_ieeextreme.cpp -o solver && ./solver',
+    res: 'Optimal solution converged in 14ms · 4th Place Collegiately (IEEEXtreme 18.0)',
   },
 ];
 
@@ -463,7 +533,7 @@ export const FEATURED_PROJECTS: ProjectItem[] = [
     techStack: ['React', 'TypeScript', 'Vite', 'Three.js', 'GSAP', 'Tailwind CSS', 'WebGL / GLSL', 'Web Audio API'],
     githubUrl: 'https://github.com/Suchand06/SPACE-STRIKE-3D',
     liveUrl: 'https://space-strike-3d.ai.studio/',
-    previewImage: '/src/assets/images/space_strike_3d_preview_1794982838112.jpg',
+    previewImage: '/src/assets/images/space_strike_3d_preview_1794982838112.webp',
     metrics: [
       { label: '3D Engine', value: 'Three.js + GLSL', detail: 'FBM sky domes, Fresnel shields & UnrealBloomPass' },
       { label: 'Combat Scope', value: '5 Weapons · 3 Bosses', detail: 'Campaign (5 sectors), Endless & Time Attack modes' },
@@ -503,7 +573,7 @@ export const FEATURED_PROJECTS: ProjectItem[] = [
     techStack: ['React.js', 'Vite', 'JavaScript', 'Tailwind CSS', 'HTML5 Canvas', 'Web Audio API'],
     githubUrl: 'https://github.com/Suchand06/spaceHack',
     liveUrl: 'https://spacehack404.vercel.app/',
-    previewImage: '/src/assets/images/spacehack_arcade_preview_1794928453352.jpg',
+    previewImage: '/src/assets/images/spacehack_arcade_preview_1794928453352.webp',
     metrics: [
       { label: 'Render Engine', value: 'HTML5 Canvas', detail: 'Real-time 2D sprite, particle & collision loop' },
       { label: 'Audio Synthesis', value: 'Web Audio API', detail: 'Procedural sound effects without external bloat' },
@@ -634,7 +704,7 @@ export const BEYOND_THE_CODE = {
 export const BEYOND_TECHNOLOGY = {
   organization: 'Danz Addix (Dance Crew)',
   role: 'Performing Artist & Cultural Representative',
-  imageUrl: '/src/assets/images/danz_addix_stage_performance_1794928453428.jpg',
+  imageUrl: '/src/assets/images/danz_addix_stage_performance_1794928453428.webp',
   summary:
     'Active member and cultural representative of the collegiate dance crew, balancing high-energy stage choreography, synchronization, and competitive teamwork alongside academic engineering pursuits.',
   milestones: [

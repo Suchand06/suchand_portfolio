@@ -1,340 +1,369 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowDown, Code2, Download, Github, Linkedin, Mail, MapPin } from 'lucide-react';
 import {
-  ArrowRight,
-  Download,
-  Github,
-  Linkedin,
-  Code2,
-  Mail,
-  MapPin,
-  Terminal,
-  Play,
-  CheckCircle2,
-} from 'lucide-react';
-import { PERSONAL_INFO, HERO_WORKBENCH_TABS } from '../data/portfolioData';
+  EDUCATION_TIMELINE,
+  HERO_SPECIALIZATIONS,
+  HERO_STATS,
+  PERSONAL_INFO,
+} from '../data/portfolioData';
+import { PAINT_COLORS, PaintColor, accentStyle, paintVar } from '../lib/paint';
+import { prefersReducedMotion } from '../lib/env';
+import { scrollToSection } from '../lib/smoothScroll';
+import { useLiveClock } from '../hooks/useLiveClock';
+import { SprayCanvas } from './fx/SprayCanvas';
+import { SprayBlob } from './street/SprayBlob';
+import { Splatter } from './street/Splatter';
+import { Scribble } from './street/Scribble';
+import { Sticker } from './street/Sticker';
 
 interface HeroProps {
   onOpenResume: () => void;
+  /** Becomes true once the preloader lifts — starts the intro animation. */
+  ready: boolean;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
-  const [titleIndex, setTitleIndex] = useState(0);
-  const [activeTabId, setActiveTabId] = useState(HERO_WORKBENCH_TABS[0].id);
-  const [terminalCommandIndex, setTerminalCommandIndex] = useState(0);
+const ROLE_COLORS: PaintColor[] = ['yellow', 'pink', 'lime', 'blue'];
+const STAT_COLORS: PaintColor[] = ['yellow', 'pink', 'lime', 'blue'];
 
-  const terminalCommands = [
-    {
-      cmd: 'repolens query "How are citations validated?"',
-      res: 'Verified 4 AST spans across CitationCard.tsx & verifier.py (Grounding: 0.96)',
-    },
-    {
-      cmd: 'pytest backend/services/ats_engine.py',
-      res: 'PASSED: TF-IDF + Jaccard similarity & 60%+ keyword boost verified',
-    },
-    {
-      cmd: 'g++ -O3 dsa_ieeextreme.cpp -o solver && ./solver',
-      res: 'Optimal solution converged in 14ms · 4th Place Collegiately (IEEEXtreme 18.0)',
-    },
-  ];
+const SOCIALS = [
+  { href: PERSONAL_INFO.links.github, label: 'GitHub', icon: Github, color: 'lime' as PaintColor, external: true },
+  { href: PERSONAL_INFO.links.linkedin, label: 'LinkedIn', icon: Linkedin, color: 'blue' as PaintColor, external: true },
+  { href: PERSONAL_INFO.links.leetcode, label: 'LeetCode', icon: Code2, color: 'yellow' as PaintColor, external: true },
+  { href: PERSONAL_INFO.links.email, label: 'Email', icon: Mail, color: 'pink' as PaintColor, external: false },
+];
+
+/** A single poster letter that hops and takes a paint colour on hover. */
+const Letter: React.FC<{ char: string; index: number; ready: boolean; baseDelay: number }> = ({
+  char,
+  index,
+  ready,
+  baseDelay,
+}) => {
+  if (char === ' ') return <span className="inline-block w-[0.22em]" />;
+  const color = PAINT_COLORS[index % PAINT_COLORS.length];
+  return (
+    <motion.span
+      className="inline-block will-change-transform"
+      initial={{ opacity: 0, y: '0.6em', rotate: index % 2 ? 8 : -8 }}
+      animate={ready ? { opacity: 1, y: 0, rotate: 0 } : undefined}
+      transition={{ delay: baseDelay + index * 0.045, type: 'spring', stiffness: 260, damping: 18 }}
+      whileHover={{ y: '-0.08em', rotate: index % 2 ? 5 : -5, color: paintVar(color), transition: { duration: 0.15 } }}
+    >
+      {char}
+    </motion.span>
+  );
+};
+
+export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [roleIndex, setRoleIndex] = useState(0);
+  const time = useLiveClock(PERSONAL_INFO.timeZone);
+  const degree = EDUCATION_TIMELINE[0];
+
+  const [firstName, ...rest] = PERSONAL_INFO.fullName.toUpperCase().split(' ');
+  const lastName = rest.join(' ');
+  const roles = PERSONAL_INFO.rotatingTitles;
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTitleIndex((prev) => (prev + 1) % PERSONAL_INFO.rotatingTitles.length);
-    }, 2800);
-    return () => clearInterval(interval);
-  }, []);
+    if (prefersReducedMotion()) return;
+    const id = window.setInterval(() => setRoleIndex((i) => (i + 1) % roles.length), 2600);
+    return () => window.clearInterval(id);
+  }, [roles.length]);
 
-  const activeTab =
-    HERO_WORKBENCH_TABS.find((t) => t.id === activeTabId) || HERO_WORKBENCH_TABS[0];
-
-  const scrollToProjects = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    const el = document.getElementById('projects');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const enter = (delay: number) => ({
+    initial: { opacity: 0, y: 24 },
+    animate: ready ? { opacity: 1, y: 0 } : undefined,
+    transition: { delay, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
+  });
 
   return (
     <section
+      ref={sectionRef}
       id="home"
-      className="relative pt-28 pb-20 md:pt-36 md:pb-28 overflow-hidden border-b border-zinc-900"
+      aria-labelledby="hero-title"
+      className="relative isolate overflow-hidden bg-wall pb-10 pt-28 sm:pt-32 lg:pb-14 lg:pt-36"
     >
-      {/* Subtle Ambient Violet/Blue/Cyan Radial Glow */}
-      <div
-        className="pointer-events-none absolute -top-40 left-1/4 w-[540px] h-[540px] rounded-full bg-violet-600/10 blur-[130px]"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute top-20 right-10 w-[420px] h-[420px] rounded-full bg-cyan-500/8 blur-[120px]"
-        aria-hidden="true"
-      />
+      {/* ---------- Wall: texture, spray paint & live paint canvas ---------- */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="bg-bricks absolute inset-0" />
+        <div className="bg-grain absolute inset-0 opacity-[0.13] mix-blend-multiply" />
+        <SprayBlob color="yellow" seed={5} className="absolute -left-[12%] top-[6%] w-[70vw] max-w-[760px] opacity-95" />
+        <SprayBlob color="pink" seed={9} className="absolute -right-[10%] top-[24%] w-[46vw] max-w-[560px] opacity-80" />
+        <SprayBlob color="blue" seed={13} className="absolute bottom-[8%] left-[38%] w-[26vw] max-w-[320px] opacity-50" />
+        <SprayBlob color="lime" seed={17} className="absolute -top-16 right-[22%] w-[22vw] max-w-[260px] opacity-70" />
+        <Splatter color="blue" seed={6} className="absolute right-[6%] top-[12%] hidden w-28 opacity-90 md:block" />
+        <Splatter color="pink" seed={12} className="absolute bottom-[30%] left-[2%] w-16 opacity-80" />
+      </div>
+      <SprayCanvas targetRef={sectionRef} className="-z-[5]" />
 
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-stretch">
-          {/* Left Column: Typography, Rotating Role, CTAs & Socials */}
-          <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
-            <div className="space-y-6">
-              {/* Small Introductory Label */}
-              <div className="inline-flex items-center gap-2.5 text-xs font-mono tracking-widest text-violet-300/90">
-                <span>{PERSONAL_INFO.introKicker}</span>
-                <span aria-hidden="true" className="text-zinc-600">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1 text-zinc-400">
-                  <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-                  {PERSONAL_INFO.location}
-                </span>
-              </div>
+      <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
+        {/* ---------- Meta strip ---------- */}
+        <motion.div
+          {...enter(0.05)}
+          className="label-mono flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b-2 border-ink pb-3 text-ink"
+        >
+          <span className="inline-flex items-center gap-2">
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            {PERSONAL_INFO.location}
+            <span className="hidden sm:inline">
+              · <time>{time}</time> IST
+            </span>
+          </span>
+          <span className="hidden md:inline">
+            B.E. ISE · {degree.institution} · {degree.year}
+          </span>
+          <span className="hidden sm:inline">Portfolio © {new Date().getFullYear()}</span>
+        </motion.div>
 
-              {/* Main Heading */}
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-white leading-[1.08] text-balance">
-                Building Intelligent{' '}
-                <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-300 bg-clip-text text-transparent">
-                  Solutions Through Code.
-                </span>
-              </h1>
+        {/* ---------- Name ---------- */}
+        <div className="relative mt-8 sm:mt-10">
+          <motion.p
+            {...enter(0.15)}
+            className="font-marker relative inline-block text-2xl text-ink sm:text-3xl"
+            style={{ rotate: '-4deg' }}
+          >
+            hello, i&apos;m
+            <Scribble variant="underline" color="pink" className="absolute -bottom-3 left-0 h-3 w-full" strokeWidth={4} delay={0.6} stretch />
+          </motion.p>
 
-              {/* Rotating Professional Titles */}
-              <div className="flex items-center gap-3 text-base sm:text-lg font-mono text-zinc-300">
-                <span className="text-zinc-500">Role /</span>
-                <span
-                  key={PERSONAL_INFO.rotatingTitles[titleIndex]}
-                  className="font-semibold text-cyan-300 transition-opacity duration-200"
-                  aria-live="polite"
-                >
-                  {PERSONAL_INFO.rotatingTitles[titleIndex]}
-                </span>
-              </div>
-
-              {/* Supporting Description */}
-              <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-2xl">
-                {PERSONAL_INFO.heroDescription}
-              </p>
-            </div>
-
-            {/* CTAs and Social Links */}
-            <div className="space-y-7 pt-2">
-              <div className="flex flex-wrap items-center gap-4">
-                <a
-                  href="#projects"
-                  onClick={scrollToProjects}
-                  className="inline-flex items-center gap-2.5 px-6 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-600 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-500 rounded-xl shadow-lg shadow-violet-950/40 transition-all whitespace-nowrap shrink-0"
-                >
-                  <span>Explore My Work</span>
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-
-                <button
-                  type="button"
-                  onClick={onOpenResume}
-                  className="inline-flex items-center gap-2.5 px-6 py-3.5 text-sm font-semibold text-zinc-200 hover:text-white bg-[#141419] hover:bg-zinc-800/90 border border-zinc-800 hover:border-zinc-700 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Download className="w-4 h-4 text-violet-400" />
-                  <span>Download Resume</span>
-                </button>
-              </div>
-
-              {/* Secondary Social Links */}
-              <div className="pt-2 border-t border-zinc-900 flex flex-wrap items-center gap-6 text-xs font-medium text-zinc-400">
-                <a
-                  href={PERSONAL_INFO.links.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 hover:text-white transition-colors"
-                >
-                  <Github className="w-4 h-4 text-zinc-300" />
-                  <span>GitHub</span>
-                </a>
-                <span aria-hidden="true" className="text-zinc-700">
-                  ·
-                </span>
-                <a
-                  href={PERSONAL_INFO.links.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 hover:text-white transition-colors"
-                >
-                  <Linkedin className="w-4 h-4 text-blue-400" />
-                  <span>LinkedIn</span>
-                </a>
-                <span aria-hidden="true" className="text-zinc-700">
-                  ·
-                </span>
-                <a
-                  href={PERSONAL_INFO.links.leetcode}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 hover:text-white transition-colors"
-                >
-                  <Code2 className="w-4 h-4 text-amber-400" />
-                  <span>LeetCode</span>
-                </a>
-                <span aria-hidden="true" className="text-zinc-700">
-                  ·
-                </span>
-                <a
-                  href={PERSONAL_INFO.links.email}
-                  className="inline-flex items-center gap-2 hover:text-white transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-cyan-400" />
-                  <span>{PERSONAL_INFO.email}</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Interactive Developer Code & Terminal Workbench */}
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-3">
-            {/* Floating Stack Indicators */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-mono">
-              <span className="px-2.5 py-1 rounded-md bg-[#141419] border border-zinc-800 text-cyan-300">
-                React.js
+          <h1 id="hero-title" className="relative mt-2">
+            <span className="sr-only">
+              {PERSONAL_INFO.fullName} — {roles.join(', ')}
+            </span>
+            <span aria-hidden="true" className="block">
+              <span className="font-poster relative inline-block text-[clamp(4.6rem,20vw,14rem)] text-ink">
+                {firstName.split('').map((ch, i) => (
+                  <Letter key={i} char={ch} index={i} ready={ready} baseDelay={0.2} />
+                ))}
+                <Scribble
+                  variant="crown"
+                  color="pink"
+                  strokeWidth={6}
+                  delay={1}
+                  className="absolute -right-[0.18em] -top-[0.2em] h-[0.34em] w-[0.5em] rotate-[14deg]"
+                />
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#141419] border border-zinc-800 text-violet-300">
-                Python
+              <span
+                className="font-poster graffiti-3d block text-[clamp(4.6rem,20vw,14rem)]"
+                style={{ '--fill': 'var(--color-paper)', '--shadow-c': 'var(--color-paint-pink)' } as React.CSSProperties}
+              >
+                {lastName.split('').map((ch, i) => (
+                  <Letter key={i} char={ch} index={i + firstName.length} ready={ready} baseDelay={0.35} />
+                ))}
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#141419] border border-zinc-800 text-blue-300">
-                C++
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#141419] border border-zinc-800 text-emerald-300">
-                FastAPI
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-[#141419] border border-zinc-800 text-amber-300">
-                AI / RAG
-              </span>
-            </div>
+            </span>
+          </h1>
 
-            <div className="relative flex-1 rounded-2xl bg-[#141419] border border-zinc-800/90 shadow-2xl overflow-hidden flex flex-col justify-between">
-              {/* Top Editor Window Header & Interactive File Tabs */}
-              <div>
-                <div className="px-4 py-3 bg-[#0D0D11] border-b border-zinc-800/80 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                  </div>
+          {/* Tagline tag sprayed across the name */}
+          <motion.span
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={ready ? { opacity: 1, scale: 1 } : undefined}
+            transition={{ delay: 1.05, type: 'spring', stiffness: 200, damping: 14 }}
+            className="font-tag pointer-events-none absolute bottom-[4%] right-[2%] hidden text-[clamp(2rem,4.2vw,3.8rem)] leading-none text-paint-blue md:block lg:right-[30%]"
+            style={{ rotate: '-8deg', textShadow: '3px 3px 0 var(--color-paint-yellow)' }}
+          >
+            build · learn · solve
+          </motion.span>
 
-                  {/* Interactive File Selector Tabs */}
-                  <div
-                    role="tablist"
-                    aria-label="Hero Code Workbench Files"
-                    className="flex items-center gap-1 overflow-x-auto"
-                  >
-                    {HERO_WORKBENCH_TABS.map((tab) => {
-                      const active = tab.id === activeTabId;
-                      return (
-                        <button
-                          key={tab.id}
-                          role="tab"
-                          type="button"
-                          aria-selected={active}
-                          onClick={() => setActiveTabId(tab.id)}
-                          className={`px-2.5 py-1 rounded-md text-xs font-mono transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            active
-                              ? 'bg-violet-500/15 text-violet-200 border border-violet-500/30'
-                              : 'text-zinc-400 hover:text-zinc-200'
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <span className="text-[11px] font-mono text-zinc-500 hidden sm:inline">
-                    {activeTab.language}
-                  </span>
-                </div>
-
-                {/* Code Editor Pane */}
-                <div className="p-5 font-mono text-xs sm:text-[12.5px] leading-relaxed overflow-x-auto text-zinc-200 bg-[#111116]">
-                  <pre className="whitespace-pre-wrap break-words">
-                    <code>{activeTab.code}</code>
-                  </pre>
-                </div>
-              </div>
-
-              {/* Interactive Terminal Output & Tech Stack Strip */}
-              <div className="border-t border-zinc-800/80 bg-[#0B0B0E] p-4 space-y-3">
-                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                  <span className="inline-flex items-center gap-1.5 text-cyan-400">
-                    <Terminal className="w-3.5 h-3.5" />
-                    <span>workbench-shell</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTerminalCommandIndex((prev) => (prev + 1) % terminalCommands.length)
-                    }
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 transition-colors cursor-pointer"
-                  >
-                    <Play className="w-3 h-3 text-violet-400" />
-                    <span>Run Next Check</span>
-                  </button>
-                </div>
-
-                <div className="rounded-lg bg-[#141419] border border-zinc-800/80 p-3 font-mono text-xs space-y-1.5">
-                  <div className="text-zinc-300 truncate">
-                    <span className="text-violet-400">suchand@bmsce</span>
-                    <span className="text-zinc-500">:~$ </span>
-                    {terminalCommands[terminalCommandIndex].cmd}
-                  </div>
-                  <div className="text-emerald-400/95 flex items-start gap-1.5 text-[11.5px]">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>{terminalCommands[terminalCommandIndex].res}</span>
-                  </div>
-                </div>
-
-                {/* Technology Architecture Strip */}
-                <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
-                  <span>React · Python · C++ · FastAPI · AI/RAG</span>
-                  <span className="text-violet-300">{activeTab.output.split('·')[0]}</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Draggable sticker pile (desktop) */}
+          <StickerPile ready={ready} constraintsRef={sectionRef} />
         </div>
 
-        {/* Full-Width Key Proof Strip Below the Hero Split */}
-        <div className="mt-14 pt-8 border-t border-zinc-900 grid grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
-              8.25 <span className="text-base font-normal text-zinc-500">/ 10</span>
-            </div>
-            <div className="text-xs text-zinc-400">
-              B.E. Information Science & Engineering · B.M.S. College of Engineering
-            </div>
-          </div>
+        {/* ---------- Intro + CTAs ---------- */}
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-12 lg:gap-12">
+          <motion.div {...enter(0.55)} className="lg:col-span-7">
+            <p className="relative inline text-[clamp(1.45rem,2.6vw,2.15rem)] font-extrabold leading-tight tracking-tight text-ink">
+              Building intelligent solutions through{' '}
+              <span className="relative inline-block">
+                code.
+                <Scribble
+                  variant="circle"
+                  color="pink"
+                  strokeWidth={4}
+                  delay={1.2}
+                  className="absolute -inset-x-3 -inset-y-2 h-[calc(100%+1rem)] w-[calc(100%+1.5rem)]"
+                  stretch
+                />
+              </span>
+            </p>
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink/80 sm:text-lg">
+              {PERSONAL_INFO.heroDescription}
+            </p>
 
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
-              400+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <span className="label-mono text-ink/70">Currently /</span>
+              <span className="relative inline-flex h-10 min-w-[15rem] items-center overflow-hidden" aria-hidden="true">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={roles[roleIndex]}
+                    initial={{ y: '110%', rotate: -4 }}
+                    animate={{ y: 0, rotate: -2 }}
+                    exit={{ y: '-110%', rotate: 2 }}
+                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    className="font-poster inline-block border-2 border-ink bg-(--accent) px-3 py-1 text-2xl text-(--accent-on) shadow-hard-sm"
+                    style={accentStyle(ROLE_COLORS[roleIndex % ROLE_COLORS.length])}
+                  >
+                    {roles[roleIndex]}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
             </div>
-            <div className="text-xs text-zinc-400">
-              Algorithmic Problems Solved across LeetCode & GeeksforGeeks
-            </div>
-          </div>
+          </motion.div>
 
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
-              4th Place
+          <motion.div {...enter(0.7)} className="flex flex-col gap-6 lg:col-span-5 lg:items-start lg:pt-2">
+            <div className="flex flex-wrap gap-4">
+              <a
+                href="#projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('projects');
+                }}
+                className="btn btn-yellow"
+              >
+                View my projects
+                <ArrowDown className="h-4 w-4" />
+              </a>
+              <button type="button" onClick={onOpenResume} className="btn">
+                <Download className="h-4 w-4" />
+                Download resume
+              </button>
             </div>
-            <div className="text-xs text-zinc-400">
-              Collegiately in IEEEXtreme 18.0 Global Programming Competition
-            </div>
-          </div>
 
-          <div className="space-y-1">
-            <div className="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">
-              6 Systems
-            </div>
-            <div className="text-xs text-zinc-400">
-              Production Full-Stack, Local-First RAG, 3D WebGL, Database & ML Projects
-            </div>
-          </div>
+            <ul className="flex flex-wrap items-center gap-3" aria-label="Profiles">
+              {SOCIALS.map(({ href, label, icon: Icon, color, external }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    aria-label={external ? `${label} (opens in a new tab)` : `${label} ${PERSONAL_INFO.email}`}
+                    className="icon-btn"
+                    style={{ '--hover-bg': paintVar(color) } as React.CSSProperties}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                  </a>
+                </li>
+              ))}
+              <li className="font-marker hidden pl-1 text-lg text-ink/70 xl:block" style={{ rotate: '-3deg' }}>
+                ← say hi!
+              </li>
+            </ul>
+
+            <ul className="flex flex-wrap gap-2" aria-label="Specializations">
+              {HERO_SPECIALIZATIONS.map((spec, i) => (
+                <li
+                  key={spec}
+                  className="chip border-ink bg-paper text-ink"
+                  style={{ rotate: `${i % 2 ? 1.5 : -1.5}deg` }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full border border-ink"
+                    style={{ backgroundColor: paintVar(PAINT_COLORS[i % PAINT_COLORS.length]) }}
+                  />
+                  {spec}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
         </div>
+
+        {/* ---------- Proof strip ---------- */}
+        <motion.dl
+          {...enter(0.85)}
+          className="mt-14 grid grid-cols-2 border-2 border-ink bg-paper shadow-hard lg:mt-16 lg:grid-cols-4"
+        >
+          {HERO_STATS.map((stat, i) => (
+            <div
+              key={stat.id}
+              className={`relative flex flex-col-reverse justify-end gap-2 p-4 pt-6 sm:p-6 sm:pt-7 ${
+                i % 2 === 0 ? 'border-r-2 border-ink' : ''
+              } ${i < 2 ? 'border-b-2 border-ink lg:border-b-0' : ''} ${i === 1 ? 'lg:border-r-2' : ''}`}
+            >
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-2 border-b-2 border-ink"
+                style={{ backgroundColor: paintVar(STAT_COLORS[i]) }}
+              />
+              <dt className="text-xs leading-snug text-ink/70 sm:text-sm">{stat.label}</dt>
+              <dd className="font-poster flex items-baseline gap-2 text-5xl text-ink sm:text-6xl">
+                {stat.value}
+                {stat.suffix && <span className="label-mono text-ink/60">{stat.suffix}</span>}
+              </dd>
+            </div>
+          ))}
+        </motion.dl>
       </div>
     </section>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+
+const PILE = [
+  { id: 'solved', shape: 'burst' as const, color: 'yellow' as PaintColor, rotate: -10, pos: 'right-[6%] top-[-6%]', size: 'h-40 w-40' },
+  { id: 'ieee', shape: 'circle' as const, color: 'pink' as PaintColor, rotate: 12, pos: 'right-[20%] top-[30%]', size: 'h-36 w-36' },
+  { id: 'cgpa', shape: 'pill' as const, color: 'lime' as PaintColor, rotate: -6, pos: 'right-[2%] top-[52%]', size: '' },
+  { id: 'focus', shape: 'rect' as const, color: 'blue' as PaintColor, rotate: 5, pos: 'right-[8%] top-[76%]', size: '' },
+];
+
+const StickerPile: React.FC<{ ready: boolean; constraintsRef: React.RefObject<HTMLElement | null> }> = ({
+  ready,
+  constraintsRef,
+}) => {
+  const content: Record<string, React.ReactNode> = {
+    solved: (
+      <span className="block px-2 leading-none">
+        <span className="font-poster block text-4xl">400+</span>
+        <span className="label-mono mt-1 block text-[0.6rem]">problems solved</span>
+      </span>
+    ),
+    ieee: (
+      <span className="block px-3 leading-none">
+        <span className="font-poster block text-4xl">4th</span>
+        <span className="label-mono mt-1 block text-[0.58rem]">IEEEXtreme 18.0 · collegiate</span>
+      </span>
+    ),
+    cgpa: <span className="font-poster block px-5 py-2 text-3xl">CGPA 8.25</span>,
+    focus: (
+      <span className="label-mono block px-4 py-3 text-[0.68rem]">
+        RAG · LLMs · Full-Stack · DSA
+      </span>
+    ),
+  };
+
+  return (
+    <div aria-hidden="true" className="absolute inset-y-0 right-0 hidden w-[34%] xl:block">
+      {PILE.map((s, i) => (
+        <motion.div
+          key={s.id}
+          drag
+          dragConstraints={constraintsRef}
+          dragElastic={0.15}
+          dragMomentum={false}
+          whileDrag={{ scale: 1.08, zIndex: 20 }}
+          initial={{ opacity: 0, scale: 0.4 }}
+          animate={ready ? { opacity: 1, scale: 1 } : undefined}
+          transition={{ delay: 0.9 + i * 0.12, type: 'spring', stiffness: 260, damping: 15 }}
+          className={`absolute ${s.pos} cursor-grab touch-none select-none active:cursor-grabbing`}
+          data-cursor-label="Drag"
+          data-no-paint
+        >
+          <Sticker color={s.color} shape={s.shape} rotate={s.rotate} className={s.size}>
+            {content[s.id]}
+          </Sticker>
+        </motion.div>
+      ))}
+      <motion.span
+        initial={{ opacity: 0 }}
+        animate={ready ? { opacity: 1 } : undefined}
+        transition={{ delay: 1.6 }}
+        className="font-marker absolute bottom-[-4%] right-[44%] whitespace-nowrap text-lg text-ink/80"
+        style={{ rotate: '-6deg' }}
+      >
+        ↖ drag us around
+      </motion.span>
+    </div>
   );
 };

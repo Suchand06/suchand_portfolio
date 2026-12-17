@@ -1,202 +1,111 @@
 import React, { useState } from 'react';
-import { Github, ExternalLink, ArrowUpRight, Layers } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { FEATURED_PROJECTS, ProjectCategory, ProjectItem } from '../data/portfolioData';
 import { filterProjects } from '../utils/portfolioLogic';
-import { ProjectMockup } from './ProjectMockups';
+import { PaintColor, accentStyle } from '../lib/paint';
+import { ProjectPoster } from './ProjectPoster';
+import { SprayBlob } from './street/SprayBlob';
+import { Splatter } from './street/Splatter';
+import { GraffitiWord, SectionHeading } from './ui/SectionHeading';
 
 interface ProjectsSectionProps {
   onSelectProject: (project: ProjectItem) => void;
 }
 
-const CATEGORIES: ProjectCategory[] = ['All', 'Full Stack', 'AI/ML', 'Backend', 'Other'];
+const CATEGORIES: { id: ProjectCategory; color: PaintColor }[] = [
+  { id: 'All', color: 'orange' },
+  { id: 'Full Stack', color: 'pink' },
+  { id: 'AI/ML', color: 'blue' },
+  { id: 'Backend', color: 'lime' },
+  { id: 'Other', color: 'yellow' },
+];
 
 export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onSelectProject }) => {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
+  const projects = filterProjects(FEATURED_PROJECTS, activeCategory);
 
-  const filteredProjects = filterProjects(FEATURED_PROJECTS, activeCategory);
+  const filters = (
+    <div
+      role="group"
+      aria-label="Filter projects by category"
+      className="flex flex-wrap gap-1.5 border-2 border-ink bg-paper p-1.5 shadow-[6px_6px_0_0_var(--color-paint-orange)]"
+    >
+      {CATEGORIES.map(({ id, color }) => {
+        const selected = activeCategory === id;
+        const count = filterProjects(FEATURED_PROJECTS, id).length;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => setActiveCategory(id)}
+            className={`label-mono relative px-3 py-2 transition-colors ${
+              selected ? 'text-(--accent-on)' : 'text-ink hover:bg-ink/[0.07]'
+            }`}
+            style={accentStyle(color)}
+          >
+            {selected && (
+              <motion.span
+                layoutId="project-filter-pill"
+                className="absolute inset-0 border-2 border-ink bg-(--accent)"
+                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              />
+            )}
+            <span className="relative z-10">
+              {id} <span className="opacity-60">({count})</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <section id="projects" className="py-24 border-b border-zinc-900">
-      <div className="max-w-7xl mx-auto px-6 space-y-12">
-        {/* Heading & Category Filter Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="text-xs font-mono tracking-wider text-violet-400">
-              04. FEATURED ENGINEERING WORK
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-              Things I&apos;ve Built
-            </h2>
-            <p className="text-sm sm:text-base text-zinc-400">
-              Turning ideas into practical software solutions — from local-first RAG engines and
-              AI database workspaces to deep-learning traffic predictors and 60fps canvas games.
-            </p>
-          </div>
+    <section
+      id="projects"
+      aria-labelledby="projects-title"
+      className="relative bg-wall pb-32 pt-40 sm:pb-40 sm:pt-48"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="bg-grain absolute inset-0 opacity-[0.14] mix-blend-multiply" />
+        <SprayBlob color="orange" seed={81} className="absolute -right-24 top-24 w-[40vw] max-w-[520px] opacity-50" />
+        <SprayBlob color="blue" seed={83} className="absolute -left-32 top-[45%] w-[36vw] max-w-[460px] opacity-30" />
+        <SprayBlob color="pink" seed={87} className="absolute bottom-0 right-[20%] w-[30vw] max-w-[400px] opacity-35" />
+        <Splatter color="orange" seed={14} className="absolute left-[46%] top-28 hidden w-24 lg:block" />
+      </div>
 
-          {/* Interactive Filter Controls */}
-          <div
-            role="tablist"
-            aria-label="Filter projects by category"
-            className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#141419] border border-zinc-800/90"
-          >
-            {CATEGORIES.map((category) => {
-              const isSelected = activeCategory === category;
-              const count = filterProjects(FEATURED_PROJECTS, category).length;
-              return (
-                <button
-                  key={category}
-                  role="tab"
-                  type="button"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveCategory(category)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isSelected
-                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  {category} ({count})
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      <div className="relative mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
+        <SectionHeading
+          index="04"
+          label="Featured engineering work"
+          color="orange"
+          titleId="projects-title"
+          title={
+            <>
+              Things I&apos;ve <GraffitiWord fill="orange" shadow="blue">built</GraffitiWord>
+            </>
+          }
+          description="Turning ideas into practical software solutions — from local-first RAG engines and AI database workspaces to deep-learning traffic predictors and 60fps canvas games."
+          aside={filters}
+        />
 
-        {/* Responsive Bento Grid */}
-        <div
-          data-testid="projects-grid"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-7"
-        >
-          {filteredProjects.map((project) => {
-            const isEmphasized =
-              project.id === 'repolens' ||
-              project.id === 'traffic-flow';
+        <p className="sr-only" aria-live="polite">
+          Showing {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+          {activeCategory === 'All' ? '' : ` in ${activeCategory}`}
+        </p>
 
-            return (
-              <article
+        <motion.div layout data-testid="projects-grid" className="mt-16 grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {projects.map((project) => (
+              <ProjectPoster
                 key={project.id}
-                className={`${
-                  isEmphasized ? 'lg:col-span-12' : 'lg:col-span-6'
-                } rounded-2xl bg-[#141419] border border-zinc-800/90 hover:border-zinc-700 overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5`}
-              >
-                <div>
-                  {/* Top Custom Interactive / Visual Mockup */}
-                  <ProjectMockup project={project} />
-
-                  {/* Card Content Body */}
-                  <div className="p-6 sm:p-8 space-y-5">
-                    {/* Metadata Line (Zero-Pill Unboxed Discipline) */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-violet-300 font-semibold">{project.category}</span>
-                        {project.secondaryCategories.map((sec) => (
-                          <React.Fragment key={sec}>
-                            <span aria-hidden="true">·</span>
-                            <span>{sec}</span>
-                          </React.Fragment>
-                        ))}
-                      </div>
-                      <span className="text-zinc-500">{project.ownershipNote}</span>
-                    </div>
-
-                    {/* Title & Short Description */}
-                    <div className="space-y-2">
-                      <h3 className="text-2xl font-bold text-white tracking-tight">
-                        {project.title}
-                      </h3>
-                      <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
-                        {project.shortDescription}
-                      </p>
-                    </div>
-
-                    {/* Problem Being Solved */}
-                    <div className="pt-3 border-t border-zinc-800/80 space-y-1.5">
-                      <div className="text-xs font-mono text-cyan-400">
-                        Problem & Architectural Approach
-                      </div>
-                      <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                        {project.problemSolved}
-                      </p>
-                    </div>
-
-                    {/* Quantitative / Architectural Highlights if available */}
-                    {project.metrics && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                        {project.metrics.map((m) => (
-                          <div
-                            key={m.label}
-                            className="p-3 rounded-xl bg-[#0D0D11] border border-zinc-800/70"
-                          >
-                            <div className="text-[11px] font-mono text-zinc-400">{m.label}</div>
-                            <div className="text-sm font-bold font-mono tabular-nums text-white mt-0.5">
-                              {m.value}
-                            </div>
-                            <div className="text-[11px] text-zinc-500 mt-0.5">{m.detail}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Top Features Preview */}
-                    <div className="space-y-2 pt-1">
-                      <div className="text-xs font-mono text-zinc-400">Key Capabilities</div>
-                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-zinc-300">
-                        {project.features.slice(0, 4).map((feat, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <span className="text-violet-400 font-mono">→</span>
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer: Tech Stack & Action Buttons */}
-                <div className="px-6 sm:px-8 py-5 bg-[#0E0E13] border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="text-xs font-mono text-zinc-400 leading-relaxed">
-                    <span className="text-zinc-500 mr-1.5">Stack:</span>
-                    {project.techStack.join(' · ')}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject(project)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Layers className="w-3.5 h-3.5 text-violet-400" />
-                      <span>View Details</span>
-                    </button>
-
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white bg-[#141419] hover:bg-zinc-800 border border-zinc-800 transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Github className="w-3.5 h-3.5" />
-                      <span>GitHub</span>
-                      <ArrowUpRight className="w-3 h-3 text-zinc-500" />
-                    </a>
-
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 transition-all whitespace-nowrap shrink-0"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Live Demo</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                project={project}
+                index={FEATURED_PROJECTS.indexOf(project)}
+                onSelect={onSelectProject}
+              />
+            ))}
+          </AnimatePresence>
+        </motion.div>
       </div>
     </section>
   );
