@@ -1,37 +1,32 @@
 import React, { useMemo, useRef } from 'react';
 import { MotionValue, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { PaintColor } from '../../lib/paint';
-
-interface Highlight {
-  phrase: string;
-  color: PaintColor;
-}
 
 interface ScrollRevealTextProps {
   text: string;
-  highlights?: Highlight[];
+  /** Phrases (exact substrings of `text`) rendered as inverted highlight blocks. */
+  highlights?: string[];
   className?: string;
 }
 
 interface WordToken {
   text: string;
-  highlight?: PaintColor;
+  highlight: boolean;
 }
 
-function tokenize(text: string, highlights: Highlight[]): WordToken[] {
+function tokenize(text: string, highlights: string[]): WordToken[] {
   const ranges = highlights
-    .map((h) => {
-      const start = text.indexOf(h.phrase);
-      return start === -1 ? null : { start, end: start + h.phrase.length, color: h.color };
+    .map((phrase) => {
+      const start = text.indexOf(phrase);
+      return start === -1 ? null : { start, end: start + phrase.length };
     })
-    .filter((r): r is { start: number; end: number; color: PaintColor } => r !== null);
+    .filter((r): r is { start: number; end: number } => r !== null);
 
   const tokens: WordToken[] = [];
   const re = /\S+\s*/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    const range = ranges.find((r) => m!.index >= r.start && m!.index < r.end);
-    tokens.push({ text: m[0], highlight: range?.color });
+    const index = m.index;
+    tokens.push({ text: m[0], highlight: ranges.some((r) => index >= r.start && index < r.end) });
   }
   return tokens;
 }
@@ -41,19 +36,16 @@ const Word: React.FC<{
   progress: MotionValue<number>;
   range: [number, number];
 }> = ({ token, progress, range }) => {
-  const opacity = useTransform(progress, range, [0.22, 1]);
+  const opacity = useTransform(progress, range, [0.2, 1]);
   return (
-    <motion.span
-      style={{ opacity, ...(token.highlight ? { ['--hl' as string]: `var(--color-paint-${token.highlight})` } : {}) }}
-      className={token.highlight ? 'marker-hl' : undefined}
-    >
+    <motion.span style={{ opacity }} className={token.highlight ? 'hl px-0' : undefined}>
       {token.text}
     </motion.span>
   );
 };
 
 /**
- * Large statement text whose words "light up" one by one as it scrolls
+ * Large statement text whose words light up one by one as it scrolls
  * through the viewport. Fully visible for reduced-motion users.
  */
 export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
@@ -71,11 +63,7 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
       <p ref={ref} className={className}>
         {tokens.map((t, i) =>
           t.highlight ? (
-            <span
-              key={i}
-              className="marker-hl"
-              style={{ ['--hl' as string]: `var(--color-paint-${t.highlight})` }}
-            >
+            <span key={i} className="hl px-0">
               {t.text}
             </span>
           ) : (

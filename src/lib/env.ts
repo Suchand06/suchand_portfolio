@@ -5,5 +5,5 @@ const matches = (query: string) =>
 
 export const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)');
 
-/** True for mouse / trackpad users (custom cursor and spray paint are enabled only here). */
+/** True for mouse / trackpad users (the custom cursor is enabled only here). */
 export const hasFinePointer = () => matches('(hover: hover) and (pointer: fine)');

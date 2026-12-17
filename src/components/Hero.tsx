@@ -1,21 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowDown, Code2, Download, Github, Linkedin, Mail, MapPin } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Code2, Download, Github, Linkedin, Mail, MapPin } from 'lucide-react';
 import {
   EDUCATION_TIMELINE,
   HERO_SPECIALIZATIONS,
   HERO_STATS,
   PERSONAL_INFO,
 } from '../data/portfolioData';
-import { PAINT_COLORS, PaintColor, accentStyle, paintVar } from '../lib/paint';
 import { prefersReducedMotion } from '../lib/env';
 import { scrollToSection } from '../lib/smoothScroll';
 import { useLiveClock } from '../hooks/useLiveClock';
-import { SprayCanvas } from './fx/SprayCanvas';
-import { SprayBlob } from './street/SprayBlob';
-import { Splatter } from './street/Splatter';
-import { Scribble } from './street/Scribble';
-import { Sticker } from './street/Sticker';
 
 interface HeroProps {
   onOpenResume: () => void;
@@ -23,32 +17,36 @@ interface HeroProps {
   ready: boolean;
 }
 
-const ROLE_COLORS: PaintColor[] = ['yellow', 'pink', 'lime', 'blue'];
-const STAT_COLORS: PaintColor[] = ['yellow', 'pink', 'lime', 'blue'];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const SOCIALS = [
-  { href: PERSONAL_INFO.links.github, label: 'GitHub', icon: Github, color: 'lime' as PaintColor, external: true },
-  { href: PERSONAL_INFO.links.linkedin, label: 'LinkedIn', icon: Linkedin, color: 'blue' as PaintColor, external: true },
-  { href: PERSONAL_INFO.links.leetcode, label: 'LeetCode', icon: Code2, color: 'yellow' as PaintColor, external: true },
-  { href: PERSONAL_INFO.links.email, label: 'Email', icon: Mail, color: 'pink' as PaintColor, external: false },
+  { href: PERSONAL_INFO.links.github, label: 'GitHub', icon: Github, external: true },
+  { href: PERSONAL_INFO.links.linkedin, label: 'LinkedIn', icon: Linkedin, external: true },
+  { href: PERSONAL_INFO.links.leetcode, label: 'LeetCode', icon: Code2, external: true },
+  { href: PERSONAL_INFO.links.email, label: 'Email', icon: Mail, external: false },
 ];
 
-/** A single poster letter that hops and takes a paint colour on hover. */
-const Letter: React.FC<{ char: string; index: number; ready: boolean; baseDelay: number }> = ({
-  char,
-  index,
-  ready,
-  baseDelay,
-}) => {
-  if (char === ' ') return <span className="inline-block w-[0.22em]" />;
-  const color = PAINT_COLORS[index % PAINT_COLORS.length];
+/**
+ * One display letter: rises in on load. Solid letters hollow out on hover;
+ * outlined letters fill in — the whole interaction stays in black & white.
+ */
+const Letter: React.FC<{
+  char: string;
+  index: number;
+  ready: boolean;
+  baseDelay: number;
+  outlined?: boolean;
+}> = ({ char, index, ready, baseDelay, outlined }) => {
+  if (char === ' ') return <span className="inline-block w-[0.2em]" />;
   return (
     <motion.span
-      className="inline-block will-change-transform"
-      initial={{ opacity: 0, y: '0.6em', rotate: index % 2 ? 8 : -8 }}
-      animate={ready ? { opacity: 1, y: 0, rotate: 0 } : undefined}
-      transition={{ delay: baseDelay + index * 0.045, type: 'spring', stiffness: 260, damping: 18 }}
-      whileHover={{ y: '-0.08em', rotate: index % 2 ? 5 : -5, color: paintVar(color), transition: { duration: 0.15 } }}
+      className={`inline-block will-change-transform ${
+        outlined ? 'text-outline-fill' : 'transition-colors duration-300 hover:text-transparent hover:[-webkit-text-stroke:2px_var(--color-ink)]'
+      }`}
+      style={outlined ? ({ '--stroke-w': '2px' } as React.CSSProperties) : undefined}
+      initial={{ opacity: 0, y: '0.5em' }}
+      animate={ready ? { opacity: 1, y: 0 } : undefined}
+      transition={{ delay: baseDelay + index * 0.04, duration: 0.8, ease: EASE }}
     >
       {char}
     </motion.span>
@@ -56,7 +54,6 @@ const Letter: React.FC<{ char: string; index: number; ready: boolean; baseDelay:
 };
 
 export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
-  const sectionRef = useRef<HTMLElement>(null);
   const [roleIndex, setRoleIndex] = useState(0);
   const time = useLiveClock(PERSONAL_INFO.timeZone);
   const degree = EDUCATION_TIMELINE[0];
@@ -74,28 +71,16 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
   const enter = (delay: number) => ({
     initial: { opacity: 0, y: 24 },
     animate: ready ? { opacity: 1, y: 0 } : undefined,
-    transition: { delay, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
+    transition: { delay, duration: 0.7, ease: EASE },
   });
 
   return (
     <section
-      ref={sectionRef}
       id="home"
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden bg-wall pb-10 pt-28 sm:pt-32 lg:pb-14 lg:pt-36"
+      className="relative isolate overflow-hidden bg-paper pb-12 pt-28 sm:pt-32 lg:pb-16 lg:pt-36"
     >
-      {/* ---------- Wall: texture, spray paint & live paint canvas ---------- */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="bg-bricks absolute inset-0" />
-        <div className="bg-grain absolute inset-0 opacity-[0.13] mix-blend-multiply" />
-        <SprayBlob color="yellow" seed={5} className="absolute -left-[12%] top-[6%] w-[70vw] max-w-[760px] opacity-95" />
-        <SprayBlob color="pink" seed={9} className="absolute -right-[10%] top-[24%] w-[46vw] max-w-[560px] opacity-80" />
-        <SprayBlob color="blue" seed={13} className="absolute bottom-[8%] left-[38%] w-[26vw] max-w-[320px] opacity-50" />
-        <SprayBlob color="lime" seed={17} className="absolute -top-16 right-[22%] w-[22vw] max-w-[260px] opacity-70" />
-        <Splatter color="blue" seed={6} className="absolute right-[6%] top-[12%] hidden w-28 opacity-90 md:block" />
-        <Splatter color="pink" seed={12} className="absolute bottom-[30%] left-[2%] w-16 opacity-80" />
-      </div>
-      <SprayCanvas targetRef={sectionRef} className="-z-[5]" />
+      <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10" />
 
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
         {/* ---------- Meta strip ---------- */}
@@ -117,93 +102,64 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
         </motion.div>
 
         {/* ---------- Name ---------- */}
-        <div className="relative mt-8 sm:mt-10">
-          <motion.p
-            {...enter(0.15)}
-            className="font-marker relative inline-block text-2xl text-ink sm:text-3xl"
-            style={{ rotate: '-4deg' }}
-          >
-            hello, i&apos;m
-            <Scribble variant="underline" color="pink" className="absolute -bottom-3 left-0 h-3 w-full" strokeWidth={4} delay={0.6} stretch />
+        <div className="relative mt-10 sm:mt-12">
+          <motion.p {...enter(0.15)} className="label-mono flex items-center gap-3 text-steel">
+            <span aria-hidden="true" className="h-px w-8 bg-ink" />
+            Hello, I&apos;m
           </motion.p>
 
-          <h1 id="hero-title" className="relative mt-2">
+          <h1 id="hero-title" className="relative mt-4">
             <span className="sr-only">
               {PERSONAL_INFO.fullName} — {roles.join(', ')}
             </span>
-            <span aria-hidden="true" className="block">
-              <span className="font-poster relative inline-block text-[clamp(4.6rem,20vw,14rem)] text-ink">
+            <span
+              aria-hidden="true"
+              className="font-display block text-[clamp(3.4rem,17.5vw,14rem)] text-ink xl:text-[min(12.25rem,13.6vw)]"
+            >
+              <span className="block whitespace-nowrap">
                 {firstName.split('').map((ch, i) => (
                   <Letter key={i} char={ch} index={i} ready={ready} baseDelay={0.2} />
                 ))}
-                <Scribble
-                  variant="crown"
-                  color="pink"
-                  strokeWidth={6}
-                  delay={1}
-                  className="absolute -right-[0.18em] -top-[0.2em] h-[0.34em] w-[0.5em] rotate-[14deg]"
-                />
               </span>
-              <span
-                className="font-poster graffiti-3d block text-[clamp(4.6rem,20vw,14rem)]"
-                style={{ '--fill': 'var(--color-paper)', '--shadow-c': 'var(--color-paint-pink)' } as React.CSSProperties}
-              >
+              <span className="block whitespace-nowrap">
                 {lastName.split('').map((ch, i) => (
-                  <Letter key={i} char={ch} index={i + firstName.length} ready={ready} baseDelay={0.35} />
+                  <Letter key={i} char={ch} index={i + firstName.length} ready={ready} baseDelay={0.3} outlined />
                 ))}
               </span>
             </span>
           </h1>
 
-          {/* Tagline tag sprayed across the name */}
-          <motion.span
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.7 }}
-            animate={ready ? { opacity: 1, scale: 1 } : undefined}
-            transition={{ delay: 1.05, type: 'spring', stiffness: 200, damping: 14 }}
-            className="font-tag pointer-events-none absolute bottom-[4%] right-[2%] hidden text-[clamp(2rem,4.2vw,3.8rem)] leading-none text-paint-blue md:block lg:right-[30%]"
-            style={{ rotate: '-8deg', textShadow: '3px 3px 0 var(--color-paint-yellow)' }}
-          >
-            build · learn · solve
-          </motion.span>
-
-          {/* Draggable sticker pile (desktop) */}
-          <StickerPile ready={ready} constraintsRef={sectionRef} />
+          <IdCard ready={ready} />
         </div>
 
         {/* ---------- Intro + CTAs ---------- */}
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-12 lg:gap-12">
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:mt-14 lg:grid-cols-12 lg:gap-12">
           <motion.div {...enter(0.55)} className="lg:col-span-7">
-            <p className="relative inline text-[clamp(1.45rem,2.6vw,2.15rem)] font-extrabold leading-tight tracking-tight text-ink">
+            <p className="text-[clamp(1.45rem,2.6vw,2.15rem)] font-extrabold leading-tight tracking-tight text-ink">
               Building intelligent solutions through{' '}
-              <span className="relative inline-block">
-                code.
-                <Scribble
-                  variant="circle"
-                  color="pink"
-                  strokeWidth={4}
-                  delay={1.2}
-                  className="absolute -inset-x-3 -inset-y-2 h-[calc(100%+1rem)] w-[calc(100%+1.5rem)]"
-                  stretch
+              <span className="whitespace-nowrap">
+                <span className="hl">code.</span>
+                <span
+                  aria-hidden="true"
+                  className="ml-1 inline-block h-[0.9em] w-[0.45em] translate-y-[0.12em] bg-ink [animation:blink_1.1s_steps(1)_infinite]"
                 />
               </span>
             </p>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink/80 sm:text-lg">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-steel sm:text-lg">
               {PERSONAL_INFO.heroDescription}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="label-mono text-ink/70">Currently /</span>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <span className="label-mono text-steel">Currently /</span>
               <span className="relative inline-flex h-10 min-w-[15rem] items-center overflow-hidden" aria-hidden="true">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
                     key={roles[roleIndex]}
-                    initial={{ y: '110%', rotate: -4 }}
-                    animate={{ y: 0, rotate: -2 }}
-                    exit={{ y: '-110%', rotate: 2 }}
-                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                    className="font-poster inline-block border-2 border-ink bg-(--accent) px-3 py-1 text-2xl text-(--accent-on) shadow-hard-sm"
-                    style={accentStyle(ROLE_COLORS[roleIndex % ROLE_COLORS.length])}
+                    initial={{ y: '110%' }}
+                    animate={{ y: 0 }}
+                    exit={{ y: '-110%' }}
+                    transition={{ duration: 0.4, ease: EASE }}
+                    className="font-display inline-block bg-ink px-3 py-1.5 text-2xl text-paper"
                   >
                     {roles[roleIndex]}
                   </motion.span>
@@ -220,7 +176,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
                   e.preventDefault();
                   scrollToSection('projects');
                 }}
-                className="btn btn-yellow"
+                className="btn btn-solid"
               >
                 View my projects
                 <ArrowDown className="h-4 w-4" />
@@ -231,37 +187,31 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
               </button>
             </div>
 
-            <ul className="flex flex-wrap items-center gap-3" aria-label="Profiles">
-              {SOCIALS.map(({ href, label, icon: Icon, color, external }) => (
+            <ul className="flex flex-wrap items-center gap-3 text-ink" aria-label="Profiles">
+              {SOCIALS.map(({ href, label, icon: Icon, external }) => (
                 <li key={label}>
                   <a
                     href={href}
                     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     aria-label={external ? `${label} (opens in a new tab)` : `${label} ${PERSONAL_INFO.email}`}
                     className="icon-btn"
-                    style={{ '--hover-bg': paintVar(color) } as React.CSSProperties}
                   >
                     <Icon className="h-[18px] w-[18px]" />
                   </a>
                 </li>
               ))}
-              <li className="font-marker hidden pl-1 text-lg text-ink/70 xl:block" style={{ rotate: '-3deg' }}>
-                ← say hi!
+              <li aria-hidden="true" className="label-mono hidden items-center gap-2 pl-1 text-steel xl:flex">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Say hello
               </li>
             </ul>
 
             <ul className="flex flex-wrap gap-2" aria-label="Specializations">
               {HERO_SPECIALIZATIONS.map((spec, i) => (
-                <li
-                  key={spec}
-                  className="chip border-ink bg-paper text-ink"
-                  style={{ rotate: `${i % 2 ? 1.5 : -1.5}deg` }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full border border-ink"
-                    style={{ backgroundColor: paintVar(PAINT_COLORS[i % PAINT_COLORS.length]) }}
-                  />
+                <li key={spec} className="chip border-ink/70 bg-chalk text-ink">
+                  <span aria-hidden="true" className="text-steel">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
                   {spec}
                 </li>
               ))}
@@ -272,24 +222,24 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
         {/* ---------- Proof strip ---------- */}
         <motion.dl
           {...enter(0.85)}
-          className="mt-14 grid grid-cols-2 border-2 border-ink bg-paper shadow-hard lg:mt-16 lg:grid-cols-4"
+          className="mt-14 grid grid-cols-2 border-2 border-ink bg-chalk shadow-hard lg:mt-16 lg:grid-cols-4"
         >
           {HERO_STATS.map((stat, i) => (
             <div
               key={stat.id}
-              className={`relative flex flex-col-reverse justify-end gap-2 p-4 pt-6 sm:p-6 sm:pt-7 ${
+              className={`group relative flex flex-col-reverse justify-end gap-2 p-4 pt-10 transition-colors duration-300 hover:bg-ink hover:text-paper sm:p-6 sm:pt-12 ${
                 i % 2 === 0 ? 'border-r-2 border-ink' : ''
               } ${i < 2 ? 'border-b-2 border-ink lg:border-b-0' : ''} ${i === 1 ? 'lg:border-r-2' : ''}`}
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-2 border-b-2 border-ink"
-                style={{ backgroundColor: paintVar(STAT_COLORS[i]) }}
-              />
-              <dt className="text-xs leading-snug text-ink/70 sm:text-sm">{stat.label}</dt>
-              <dd className="font-poster flex items-baseline gap-2 text-5xl text-ink sm:text-6xl">
+              <span aria-hidden="true" className="label-mono absolute left-4 top-4 text-steel group-hover:text-ash sm:left-6">
+                [{String(i + 1).padStart(2, '0')}]
+              </span>
+              <dt className="text-xs leading-snug text-steel group-hover:text-ash sm:text-sm">{stat.label}</dt>
+              <dd className="font-display flex items-baseline gap-2 text-5xl sm:text-6xl">
                 {stat.value}
-                {stat.suffix && <span className="label-mono text-ink/60">{stat.suffix}</span>}
+                {stat.suffix && (
+                  <span className="label-mono text-steel group-hover:text-ash">{stat.suffix}</span>
+                )}
               </dd>
             </div>
           ))}
@@ -301,69 +251,69 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume, ready }) => {
 
 /* -------------------------------------------------------------------------- */
 
-const PILE = [
-  { id: 'solved', shape: 'burst' as const, color: 'yellow' as PaintColor, rotate: -10, pos: 'right-[6%] top-[-6%]', size: 'h-40 w-40' },
-  { id: 'ieee', shape: 'circle' as const, color: 'pink' as PaintColor, rotate: 12, pos: 'right-[20%] top-[30%]', size: 'h-36 w-36' },
-  { id: 'cgpa', shape: 'pill' as const, color: 'lime' as PaintColor, rotate: -6, pos: 'right-[2%] top-[52%]', size: '' },
-  { id: 'focus', shape: 'rect' as const, color: 'blue' as PaintColor, rotate: 5, pos: 'right-[8%] top-[76%]', size: '' },
-];
+/** Deterministic barcode widths derived from the name (decorative). */
+const BARCODE = PERSONAL_INFO.fullName
+  .split('')
+  .flatMap((ch) => [(ch.charCodeAt(0) % 3) + 1, (ch.charCodeAt(0) % 2) + 1]);
 
-const StickerPile: React.FC<{ ready: boolean; constraintsRef: React.RefObject<HTMLElement | null> }> = ({
-  ready,
-  constraintsRef,
-}) => {
-  const content: Record<string, React.ReactNode> = {
-    solved: (
-      <span className="block px-2 leading-none">
-        <span className="font-poster block text-4xl">400+</span>
-        <span className="label-mono mt-1 block text-[0.6rem]">problems solved</span>
-      </span>
-    ),
-    ieee: (
-      <span className="block px-3 leading-none">
-        <span className="font-poster block text-4xl">4th</span>
-        <span className="label-mono mt-1 block text-[0.58rem]">IEEEXtreme 18.0 · collegiate</span>
-      </span>
-    ),
-    cgpa: <span className="font-poster block px-5 py-2 text-3xl">CGPA 8.25</span>,
-    focus: (
-      <span className="label-mono block px-4 py-3 text-[0.68rem]">
-        RAG · LLMs · Full-Stack · DSA
-      </span>
-    ),
-  };
+/**
+ * Engineer ID card beside the name (xl screens). Every field comes from the
+ * portfolio data; shows the profile photo when `PERSONAL_INFO.profileImage`
+ * is set, otherwise a monogram.
+ */
+const IdCard: React.FC<{ ready: boolean }> = ({ ready }) => {
+  const degree = EDUCATION_TIMELINE[0];
+  const fields: [string, string][] = [
+    ['Program', 'B.E. — Information Science & Engg.'],
+    ['Institute', degree.institution],
+    ['Class of', degree.year],
+    [degree.primaryScoreLabel, degree.primaryScoreValue],
+  ];
 
   return (
-    <div aria-hidden="true" className="absolute inset-y-0 right-0 hidden w-[34%] xl:block">
-      {PILE.map((s, i) => (
-        <motion.div
-          key={s.id}
-          drag
-          dragConstraints={constraintsRef}
-          dragElastic={0.15}
-          dragMomentum={false}
-          whileDrag={{ scale: 1.08, zIndex: 20 }}
-          initial={{ opacity: 0, scale: 0.4 }}
-          animate={ready ? { opacity: 1, scale: 1 } : undefined}
-          transition={{ delay: 0.9 + i * 0.12, type: 'spring', stiffness: 260, damping: 15 }}
-          className={`absolute ${s.pos} cursor-grab touch-none select-none active:cursor-grabbing`}
-          data-cursor-label="Drag"
-          data-no-paint
-        >
-          <Sticker color={s.color} shape={s.shape} rotate={s.rotate} className={s.size}>
-            {content[s.id]}
-          </Sticker>
-        </motion.div>
-      ))}
-      <motion.span
-        initial={{ opacity: 0 }}
-        animate={ready ? { opacity: 1 } : undefined}
-        transition={{ delay: 1.6 }}
-        className="font-marker absolute bottom-[-4%] right-[44%] whitespace-nowrap text-lg text-ink/80"
-        style={{ rotate: '-6deg' }}
-      >
-        ↖ drag us around
-      </motion.span>
-    </div>
+    <motion.aside
+      aria-label="Profile summary"
+      initial={{ opacity: 0, y: 30 }}
+      animate={ready ? { opacity: 1, y: 0 } : undefined}
+      transition={{ delay: 0.9, duration: 0.8, ease: EASE }}
+      className="card absolute right-0 top-2 hidden w-[clamp(230px,19vw,280px)] transition-[transform,box-shadow] duration-300 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-hard-lg xl:block"
+    >
+      <div className="flex items-center justify-between bg-ink px-3 py-2 text-paper">
+        <span className="label-mono">ID — 001</span>
+        <span className="label-mono text-ash">Engineer</span>
+      </div>
+
+      <div className="relative aspect-video overflow-hidden border-b-2 border-ink bg-mist">
+        {PERSONAL_INFO.profileImage ? (
+          <img
+            src={PERSONAL_INFO.profileImage}
+            alt={`Portrait of ${PERSONAL_INFO.fullName}`}
+            className="img-mono h-full w-full object-cover"
+          />
+        ) : (
+          <>
+            <div aria-hidden="true" className="hatch absolute inset-0 text-ink/10" />
+            <span aria-hidden="true" className="font-display absolute inset-0 grid place-items-center text-6xl text-ink">
+              {PERSONAL_INFO.brand}
+            </span>
+          </>
+        )}
+      </div>
+
+      <dl className="divide-y divide-ink/15 px-3 py-1">
+        {fields.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 py-1.5">
+            <dt className="label-mono shrink-0 text-[0.625rem] text-steel">{k}</dt>
+            <dd className="text-right text-xs font-semibold leading-tight">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div aria-hidden="true" className="flex h-9 items-stretch gap-[2px] border-t-2 border-ink px-3 py-1.5">
+        {BARCODE.map((w, i) => (
+          <span key={i} className={i % 2 ? 'bg-transparent' : 'bg-ink'} style={{ width: `${w}px` }} />
+        ))}
+      </div>
+    </motion.aside>
   );
 };

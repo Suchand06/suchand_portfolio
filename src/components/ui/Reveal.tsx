@@ -13,8 +13,6 @@ interface RevealProps {
   className?: string;
   delay?: number;
   y?: number;
-  /** Final resting rotation in degrees (poster tilt). */
-  rotate?: number;
   style?: React.CSSProperties;
 }
 
@@ -25,7 +23,6 @@ export const Reveal: React.FC<RevealProps> = ({
   className,
   delay = 0,
   y = 32,
-  rotate,
   style,
 }) => {
   const Element = ELEMENTS[as];
@@ -33,8 +30,8 @@ export const Reveal: React.FC<RevealProps> = ({
     <Element
       className={className}
       style={style}
-      initial={{ opacity: 0, y, ...(rotate !== undefined ? { rotate: rotate * 2.5 } : {}) }}
-      whileInView={{ opacity: 1, y: 0, ...(rotate !== undefined ? { rotate } : {}) }}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -12% 0px' }}
       transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
     >
